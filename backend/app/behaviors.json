@@ -1,0 +1,15 @@
+[
+  {"code": "BODYLOWER", "name": "엎드리기", "group": "rest"},
+  {"code": "BODYSCRATCH", "name": "몸 긁기", "group": "active"},
+  {"code": "BODYSHAKE", "name": "몸 털기", "group": "active"},
+  {"code": "FEETUP", "name": "두 앞발 들기", "group": "active"},
+  {"code": "FOOTUP", "name": "앞발 하나 들기", "group": "active"},
+  {"code": "HEADING", "name": "머리 들이밀기", "group": "active"},
+  {"code": "LYING", "name": "눕기", "group": "rest"},
+  {"code": "MOUNTING", "name": "마운팅", "group": "active"},
+  {"code": "SIT", "name": "앉기", "group": "rest"},
+  {"code": "TAILING", "name": "꼬리 흔들기", "group": "active"},
+  {"code": "TAILLOW", "name": "꼬리 내림", "group": "active"},
+  {"code": "TURN", "name": "돌기", "group": "active"},
+  {"code": "WALKRUN", "name": "걷기·뛰기", "group": "active"}
+]

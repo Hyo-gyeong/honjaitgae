@@ -1,0 +1,13 @@
+# 분석 서버(FastAPI). torch·torchvision은 CPU 또는 CUDA 빌드를 따로 설치한다(pytorch.org 안내).
+fastapi
+uvicorn[standard]
+python-multipart
+opencv-python-headless
+pillow
+numpy
+pandas
+scikit-learn
+httpx            # 소셜 로그인 토큰 교환
+onnxruntime      # 반려견 검출기(YOLO11n ONNX)
+# 테스트
+pytest
