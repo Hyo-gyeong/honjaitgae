@@ -1,0 +1,32 @@
+# CI가 통과하면 PR을 자동으로 Squash 머지하도록 예약한다.
+# 대상: 저장소 소유자의 PR, Dependabot의 패치·마이너 업데이트. Dependabot 메이저 업데이트는 직접 머지한다.
+# 실제 머지 시점은 main Ruleset의 필수 상태 검사(backend, frontend, security)가 정한다.
+name: auto-merge
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  enable:
+    if: >-
+      !github.event.pull_request.draft &&
+      (github.event.pull_request.user.login == github.repository_owner ||
+       github.event.pull_request.user.login == 'dependabot[bot]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Dependabot 업데이트 종류 확인
+        id: meta
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        uses: dependabot/fetch-metadata@v3
+
+      - name: 자동 머지 예약
+        if: steps.meta.outcome == 'skipped' || steps.meta.outputs.update-type != 'version-update:semver-major'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -25,7 +25,7 @@
 
 ## 브랜치·커밋 규칙
 - `main`은 항상 동작하는 상태만 유지. 직접 푸시 금지.
-- 기능은 `feat/기능명`, 버그는 `fix/버그명` 브랜치에서 작업 후 Pull Request로 머지. CI(`.github/workflows/ci.yml`)가 통과한 뒤 본인이 머지한다. Force Push 금지.
+- 기능은 `feat/기능명`, 버그는 `fix/버그명` 브랜치에서 작업 후 Pull Request로 머지. CI(`.github/workflows/ci.yml`)가 통과하면 `auto-merge.yml`이 Squash로 자동 머지한다(소유자 PR, Dependabot 패치·마이너). Dependabot 메이저 업데이트는 검토 후 직접 머지한다. Force Push 금지.
 - `main`에 머지하면 Vercel Production 배포가 자동으로 일어날 수 있다.
 - 커밋은 기능별·파일별로 나눈다. 메시지는 영어, Conventional Commits(`feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`).
 - 커밋 메시지에 AI 도구 관련 문구(Co-Authored-By 등)를 쓰지 않는다.
@@ -54,6 +54,9 @@
 8. 시뮬레이션 데이터(예: 가상 7일 기록)는 실제 관찰 데이터와 반드시 구분해 표시한다.
 9. 구현 범위는 `docs/project_plan.md` 3.4를 따른다. 모델 학습·평가를 우선한다.
 10. 공유 GPU는 실행 직전 점유 상태를 확인하고, 로컬에서 검증한 코드만 한 번에 하나씩 돌린다.
+
+## 기록
+- 사용자가 질문하거나 이해하지 못한 내용, 사용자가 한 실수는 `docs/development_log.md`의 "질문과 주의점 정리" 절에 남긴다. 전역 지침의 README 기록 규칙을 이 프로젝트에서 대신한다. `README.md`는 방문자용 소개 문서로 유지한다.
 
 ## 반복 오류·규칙
 - (같은 실수를 두 번 지적받으면 여기에 추가한다)
