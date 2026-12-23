@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>혼자있개 — 서비스 디자인</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap">
+<style>
+:root, [data-theme="light"] {
+  --bg:#FFF9F0; --surface:#FFFFFF; --surface2:#F7ECDC; --line:#EBDCC6;
+  --text:#3B2F2A; --muted:#75665A;
+  --wood:#9A6232; --wood-soft:#EBD2AE; --on-wood:#FFFFFF;
+  --mint:#3DAA8E; --mint-ink:#1B735E; --mint-soft:#DDF3EC;
+  --lemon:#F7C948; --lemon-soft:#FFF1C2;
+  --danger:#C2452D; --danger-soft:#FBE3DC;
+  --on-bright:#2B2017; --shadow:0 1px 2px rgba(59,47,42,.06), 0 6px 18px rgba(154,98,50,.08);
+}
+[data-theme="dark"] {
+  --bg:#241C17; --surface:#2F251F; --surface2:#3A2E26; --line:#4A3B30;
+  --text:#F6ECE0; --muted:#C2B2A2;
+  --wood:#D9A06A; --wood-soft:#5A4330; --on-wood:#2B2017;
+  --mint:#5FCDB0; --mint-ink:#8BE0C9; --mint-soft:#27433C;
+  --lemon:#F2C14E; --lemon-soft:#4A3E1E;
+  --danger:#F08A73; --danger-soft:#4A2A22;
+  --on-bright:#2B2017; --shadow:0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+}
+* { box-sizing:border-box; }
+[data-theme] { color:var(--text); }
+html { scroll-behavior:smooth; }
+body { margin:0; background:var(--bg); color:var(--text); font-family:'Gowun Dodum','Malgun Gothic',sans-serif; font-size:16px; line-height:1.6; transition:background .2s,color .2s; }
+h1,h2,h3,.jua { font-family:'Jua','Malgun Gothic',sans-serif; font-weight:400; letter-spacing:-.01em; }
+h1 { font-size:34px; margin:0; } h2 { font-size:26px; margin:0 0 6px; } h3 { font-size:18px; margin:0 0 8px; }
+p { margin:0 0 8px; } .muted { color:var(--muted); } .sm { font-size:13px; }
+.ic { display:inline-flex; width:20px; height:20px; vertical-align:middle; } .ic svg { width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+
+/* 문서 레이아웃 */
+.top { position:sticky; top:0; z-index:10; display:flex; align-items:center; gap:16px; padding:10px 28px; background:color-mix(in srgb,var(--bg) 88%,transparent); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+.top nav { display:flex; gap:4px; flex:1; flex-wrap:wrap; } .top nav a { padding:6px 12px; border-radius:999px; color:var(--muted); text-decoration:none; font-size:14px; } .top nav a:hover { background:var(--surface2); color:var(--text); }
+.wrap { max-width:1160px; margin:0 auto; padding:0 28px 80px; }
+section.doc { padding-top:56px; } section.doc > .lead { margin-bottom:22px; max-width:720px; }
+.tag { display:inline-block; padding:2px 10px; border-radius:999px; background:var(--wood-soft); color:var(--text); font-size:12px; }
+.grid { display:grid; gap:18px; } .g2 { grid-template-columns:repeat(2,1fr); } .g3 { grid-template-columns:repeat(3,1fr); } .g4 { grid-template-columns:repeat(4,1fr); }
+.card.c { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px; box-shadow:var(--shadow); }
+.note { font-size:13px; color:var(--muted); margin-top:10px; }
+
+/* 버튼·칩·입력 */
+.btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; border-radius:12px; border:1px solid transparent; font:inherit; font-size:14px; cursor:pointer; background:var(--wood); color:var(--on-wood); }
+.btn.mint { background:var(--mint); color:var(--on-bright); } .btn.ghost { background:transparent; border-color:var(--line); color:var(--text); } .btn.sm { padding:6px 12px; font-size:13px; } .btn.danger { background:var(--danger-soft); color:var(--danger); }
+.chip { white-space:nowrap; display:inline-flex; align-items:center; gap:5px; padding:5px 12px; border-radius:999px; border:1px solid var(--line); background:var(--surface); font-size:13px; color:var(--text); }
+.chip.on { background:var(--mint-soft); border-color:var(--mint); color:var(--mint-ink); } .chip.warn { background:var(--lemon-soft); border-color:var(--lemon); } .chip.bad { background:var(--danger-soft); border-color:var(--danger); color:var(--danger); }
+.field { display:flex; flex-direction:column; gap:4px; font-size:12px; color:var(--muted); } .input { padding:8px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--text); font:inherit; font-size:14px; min-width:0; }
+.toggle { width:44px; height:26px; border-radius:999px; background:var(--mint); position:relative; display:inline-block; } .toggle::after { content:""; position:absolute; top:3px; right:3px; width:20px; height:20px; border-radius:50%; background:#fff; }
+.banner { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; border-radius:14px; background:var(--lemon-soft); border:1px solid var(--lemon); font-size:14px; }
+.banner.info { background:var(--mint-soft); border-color:var(--mint); }
+
+/* 브랜드 */
+.logo-row { display:flex; align-items:center; gap:14px; } .logo-row .wm { font-family:'Jua'; font-size:34px; color:var(--wood); line-height:1; } .logo-row .wm small { display:block; font:400 11px 'Gowun Dodum'; color:var(--muted); letter-spacing:.08em; margin-top:4px; }
+.stack { display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; } .stack .wm { font-family:'Jua'; font-size:30px; color:var(--wood); }
+.app-icon { width:112px; height:112px; border-radius:28px; background:linear-gradient(160deg,#F7D9A8,#E8B97C); display:grid; place-items:center; box-shadow:var(--shadow); } .app-icon svg { width:84px; height:84px; }
+.pose { display:flex; flex-direction:column; align-items:center; gap:4px; font-size:13px; color:var(--muted); } .pose svg { height:150px; width:auto; }
+.swatches { display:grid; grid-template-columns:repeat(auto-fill,minmax(130px,1fr)); gap:10px; } .sw { border-radius:14px; overflow:hidden; border:1px solid var(--line); font-size:12px; background:var(--surface); } .sw i { display:block; height:54px; } .sw span { display:block; padding:6px 10px; }
+
+/* 목업 프레임 */
+.web { border:1px solid var(--line); border-radius:18px; overflow:hidden; background:var(--bg); box-shadow:var(--shadow); }
+.web .bar { display:flex; align-items:center; gap:10px; padding:9px 14px; background:var(--surface2); border-bottom:1px solid var(--line); font-size:12px; color:var(--muted); } .web .bar b { flex:1; max-width:320px; text-align:center; font-weight:400; background:var(--surface); padding:3px 10px; border-radius:999px; }
+.web .body { display:grid; grid-template-columns:188px 1fr; min-height:520px; }
+.side { background:var(--surface); border-right:1px solid var(--line); padding:16px 12px; display:flex; flex-direction:column; gap:4px; } .side .brand { display:flex; align-items:center; gap:8px; font-family:'Jua'; color:var(--wood); font-size:20px; padding:2px 8px 14px; } .side .brand svg { width:32px; height:32px; }
+.side a { display:flex; align-items:center; gap:9px; padding:9px 10px; border-radius:10px; font-size:14px; color:var(--muted); text-decoration:none; } .side a.on { background:var(--mint-soft); color:var(--mint-ink); }
+.side .foot { margin-top:auto; font-size:12px; color:var(--muted); padding:8px; }
+.main { padding:20px 24px; display:flex; flex-direction:column; gap:16px; min-width:0; } .main .head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; } .main .head h3 { margin:0; font-size:22px; }
+.kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; } .kpi { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:12px 14px; } .kpi small { color:var(--muted); font-size:12px; } .kpi b { display:block; font:400 26px 'Jua'; }
+.phones { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:22px; justify-items:center; }
+.phone { width:250px; height:520px; border-radius:34px; border:7px solid var(--text); background:var(--bg); overflow:hidden; display:flex; flex-direction:column; box-shadow:var(--shadow); position:relative; font-size:13px; }
+.phone .st { display:flex; justify-content:space-between; padding:8px 16px 2px; font-size:11px; color:var(--muted); } .phone .ph { padding:6px 14px 8px; display:flex; align-items:center; justify-content:space-between; } .phone .ph b { font:400 19px 'Jua'; } .phone .pb { flex:1; padding:0 12px; display:flex; flex-direction:column; gap:10px; overflow:hidden; }
+.tabs { display:flex; justify-content:space-around; padding:8px 4px 10px; border-top:1px solid var(--line); background:var(--surface); } .tabs span { display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10.5px; color:var(--muted); } .tabs span.on { color:var(--mint-ink); }
+.sheet { position:absolute; left:0; right:0; bottom:0; background:var(--surface); border-top:1px solid var(--line); border-radius:22px 22px 0 0; padding:12px 14px 16px; box-shadow:0 -8px 24px rgba(0,0,0,.12); display:flex; flex-direction:column; gap:9px; } .sheet::before { content:""; width:38px; height:4px; border-radius:4px; background:var(--line); margin:0 auto 2px; }
+.mini { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:10px 12px; }
+
+/* 타임라인·막대·장면 */
+.tl { display:flex; height:30px; border-radius:10px; overflow:hidden; border:1px solid var(--line); background:var(--surface2); } .tl span { height:100%; } .tl .rest { background:var(--wood-soft); } .tl .act { background:var(--mint); } .tl .watch { background:var(--lemon); } .tl .hold { background:repeating-linear-gradient(90deg,var(--line) 0 3px,var(--surface) 3px 6px); } .tl .miss { background:var(--surface); border-left:1px dashed var(--muted); border-right:1px dashed var(--muted); } .tl .away { background:repeating-linear-gradient(135deg,var(--surface2) 0 5px,var(--line) 5px 8px); }
+.legend { display:flex; gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted); } .legend i { display:inline-block; width:12px; height:12px; border-radius:4px; vertical-align:-1px; margin-right:4px; border:1px solid var(--line); }
+.axis { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:3px; }
+.bars { display:flex; flex-direction:column; gap:7px; font-size:13px; } .bars div { display:grid; grid-template-columns:92px 1fr 38px; align-items:center; gap:8px; } .bars em { display:block; height:10px; border-radius:6px; background:var(--wood); } .bars span:last-child { text-align:right; color:var(--muted); }
+.scene { position:relative; aspect-ratio:16/10; border-radius:14px; overflow:hidden; background:linear-gradient(180deg,#F5E6CC 0 62%,#D9B98A 62%); border:1px solid var(--line); } .scene svg.d { position:absolute; left:34%; bottom:8%; height:74%; } .scene .box { position:absolute; left:30%; top:16%; width:36%; height:76%; border:2px solid var(--mint); border-radius:8px; } .scene .box b { position:absolute; left:-2px; top:-22px; background:var(--mint); color:var(--on-bright); font:400 12px 'Gowun Dodum'; padding:1px 8px; border-radius:6px; }
+.prob { display:flex; flex-direction:column; gap:7px; font-size:13px; } .prob div { display:grid; grid-template-columns:74px 1fr 40px; gap:8px; align-items:center; } .prob em { display:block; height:9px; border-radius:6px; background:var(--line); position:relative; overflow:hidden; } .prob em::after { content:""; position:absolute; inset:0 auto 0 0; width:var(--w); background:var(--mint); border-radius:6px; }
+table.t { width:100%; border-collapse:collapse; font-size:13px; } table.t th { text-align:left; color:var(--muted); font-weight:400; padding:6px 8px; border-bottom:1px solid var(--line); } table.t td { padding:8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.hatch { background:repeating-linear-gradient(135deg,var(--surface2) 0 5px,var(--line) 5px 8px); }
+.row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; } .split { display:grid; grid-template-columns:1.25fr 1fr; gap:16px; }
+.darkpane { padding:20px; border-radius:22px; background:var(--bg); border:1px solid var(--line); }
+
+.breeds { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; }
+.breed { position:relative; border:1.5px solid var(--line); border-radius:16px; padding:10px 6px 8px; text-align:center; background:var(--surface); cursor:pointer; font:inherit; color:var(--text); display:flex; flex-direction:column; align-items:center; gap:2px; }
+.breed svg { width:76px; height:76px; } .breed b { font-weight:400; font-size:14px; } .breed small { font-size:11px; color:var(--muted); }
+.breed.on { border-color:var(--mint); background:var(--mint-soft); }
+.breeds.mini { gap:6px; } .breeds.mini .breed { padding:5px 2px; border-radius:12px; min-width:0; overflow:hidden; } .breeds.mini b { line-height:1.15; word-break:keep-all; } .breeds.mini svg { width:38px; height:38px; } .breeds.mini b { font-size:10px; } .breeds.mini small { display:none; }
+.seg { display:inline-flex; border:1px solid var(--line); border-radius:12px; overflow:hidden; } .seg button { border:0; background:var(--surface); color:var(--text); font:inherit; font-size:13px; padding:7px 14px; cursor:pointer; } .seg button.on { background:var(--mint-soft); color:var(--mint-ink); }
+.social { display:flex; align-items:center; gap:10px; justify-content:center; padding:10px; border-radius:12px; border:1px solid var(--line); background:var(--surface); font:inherit; font-size:14px; color:var(--text); width:100%; cursor:pointer; } .social i { width:10px; height:10px; border-radius:50%; }
+.or { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:12px; } .or::before, .or::after { content:""; flex:1; height:1px; background:var(--line); }
+.req, .opt { font-size:11px; padding:1px 8px; border-radius:999px; margin-left:6px; } .req { background:var(--danger-soft); color:var(--danger); } .opt { background:var(--surface2); color:var(--muted); }
+.form { display:flex; flex-direction:column; gap:12px; } .form .btn { justify-content:center; width:100%; }
+.set-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid var(--line); font-size:14px; } .set-row:last-child { border-bottom:0; } .set-row small { display:block; color:var(--muted); font-size:12px; }
+.toggle.off { background:var(--line); } .toggle.off::after { right:auto; left:3px; }
+.li { display:flex; align-items:center; justify-content:space-between; padding:11px 4px; border-bottom:1px solid var(--line); font-size:14px; } .li span:last-child { color:var(--muted); }
+.brandpose { display:flex; }
+.brandimg, .ch { object-fit:contain; display:inline-block; }
+.side .brand img { width:32px; height:32px; } .app-icon img { width:84px; height:84px; } .pose img { height:130px; width:auto; }
+.scene img.d { position:absolute; left:30%; bottom:4%; height:78%; width:auto; }
+.breed img { width:72px; height:72px; object-fit:contain; } .breeds.mini img { width:36px; height:36px; }
+.exprs { display:flex; justify-content:space-around; align-items:flex-end; gap:10px; flex-wrap:wrap; } .exprs img { width:120px; height:120px; }
+@media (max-width:900px){ .g2,.g3,.g4,.split,.kpis { grid-template-columns:1fr 1fr; } .web .body { grid-template-columns:1fr; } .side { flex-direction:row; flex-wrap:wrap; } }
+@media (max-width:620px){ .g2,.g3,.g4,.split,.kpis { grid-template-columns:1fr; } .wrap { padding:0 16px 60px; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="logo-row"><img class="brandimg" src="assets/characters/shiba_smile.png" width="34" height="34" alt=""><span class="jua" style="font-size:22px;color:var(--wood)">혼자있개</span></div>
+  <nav>
+    <a href="#brand">브랜드</a><a href="#character">캐릭터</a><a href="#color">색상·글꼴</a><a href="#parts">구성 요소</a><a href="#start">로그인</a><a href="#web">웹 화면</a><a href="#app">앱 화면</a><a href="#admin">관리자</a><a href="#dark">다크 모드</a>
+  </nav>
+  <button class="btn ghost sm" id="themeBtn" type="button"><span class="ic" data-i="moon"></span><span id="themeLabel">다크 모드</span></button>
+</header>
+
+<main class="wrap">
+  <section class="doc" style="padding-top:44px">
+    <span class="tag">서비스 디자인 시안</span>
+    <h1 style="margin-top:10px">혼자있개 서비스 디자인</h1>
+    <p class="muted" style="max-width:640px">우드톤 바탕에 민트와 레몬으로 산뜻함을 더한 디자인입니다. 웹, 앱, 관리자 화면과 라이트·다크 모드를 한 문서에서 확인합니다. 화면의 수치와 문구는 구성 예시이며 실제 측정값이 아닙니다.</p>
+  </section>
+
+  <!-- 1. 브랜드 -->
+  <section class="doc" id="brand">
+    <h2>1. 브랜드와 캐릭터</h2>
+    <p class="lead muted">서비스 마스코트 "혼자"는 웃는 시바견이며 로고로 씁니다. 앱 안에서 함께하는 캐릭터는 사용자가 견종과 이름을 바꿀 수 있습니다(2장).</p>
+    <div class="grid g3">
+      <div class="card c"><h3>가로형 로고</h3><div class="logo-row" style="margin-top:14px"><img class="brandimg" src="assets/characters/shiba_smile.png" width="64" height="64" alt=""><div class="wm">혼자있개<small>AI 반려견 행동 분석</small></div></div></div>
+      <div class="card c"><h3>세로형 로고</h3><div class="stack"><img class="brandimg" src="assets/characters/shiba_smile.png" width="104" height="104" alt=""><div class="wm">혼자있개</div></div></div>
+      <div class="card c"><h3>앱 아이콘</h3><div class="app-icon" style="margin-top:6px"><img class="brandimg" src="assets/characters/shiba_smile.png" alt=""></div></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h3>대표 캐릭터 · 웃는 시바견</h3>
+      <div class="row" style="justify-content:space-around;align-items:flex-end">
+        <div class="pose"><img class="brandimg" src="assets/characters/shiba_smile.png" alt="">웃음 · 로고, 분석 완료</div>
+        <div class="pose"><img class="brandimg" src="assets/characters/shiba_cry.png" alt="">울음 · 분석 실패, 오류</div>
+        <div class="pose"><img class="brandimg" src="assets/characters/shiba_puzzled.png" alt="">아리송 · 판단 보류, 확인 요청</div>
+        <div class="pose"><img class="brandimg" src="assets/characters/shiba_neutral.png" alt="">무표정 · 기본, 분석 대기</div>
+      </div>
+      <p class="note">서비스 로고에는 웃는 시바견을 씁니다. 나머지 표정은 앱 안의 상태 안내에 씁니다.</p>
+    </div>
+  </section>
+
+  <!-- 2. 캐릭터 선택 -->
+  <section class="doc" id="character">
+    <h2>2. 캐릭터 선택과 이름</h2>
+    <p class="lead muted">앱 안에서 함께하는 캐릭터는 견종 11종 중에서 고르고 이름도 바꿀 수 있습니다. 기본값은 시바견 "혼자"입니다. 여기서 바꾸면 이 문서의 모든 화면에 바로 반영됩니다.</p>
+    <div class="grid" style="grid-template-columns:1.7fr 1fr;align-items:start">
+      <div class="card"><h3>견종 선택</h3><div class="breeds" data-breeds></div>
+        <p class="note">견종을 추가할 때는 표정 이미지 4장(웃음, 울음, 아리송, 무표정)과 이름만 목록에 더하면 됩니다.</p></div>
+      <div class="card c"><h3>미리보기</h3><img class="ch" data-expr="smile" style="width:170px;height:170px" alt="">
+        <label class="field" style="width:100%;text-align:left;margin-top:8px">캐릭터 이름 (기본값 혼자)<input class="input nameInput" maxlength="10" value="혼자"></label>
+        <p class="note" id="callPreview"></p></div>
+    </div>
+    <div class="card" style="margin-top:18px"><h3>상태별 표정</h3>
+      <div class="exprs">
+        <div class="pose"><img class="ch" data-expr="smile" alt="">웃음 · 분석 완료</div>
+        <div class="pose"><img class="ch" data-expr="cry" alt="">울음 · 분석 실패, 오류</div>
+        <div class="pose"><img class="ch" data-expr="puzzled" alt="">아리송 · 판단 보류</div>
+        <div class="pose"><img class="ch" data-expr="neutral" alt="">무표정 · 기본, 분석 대기</div>
+      </div></div>
+  </section>
+
+  <!-- 3. 색상 글꼴 -->
+  <section class="doc" id="color">
+    <h2>3. 색상과 글꼴</h2>
+    <p class="lead muted">따뜻한 우드톤을 기본으로 하고 민트(정상·완료)와 레몬(주의 관찰)을 포인트로 씁니다. 색만으로 의미를 전달하지 않고 항상 문구를 함께 둡니다.</p>
+    <div class="grid g2">
+      <div class="darkpane" data-theme="light" style="background:#FFF9F0"><h3 style="color:#3B2F2A">라이트</h3><div class="swatches" id="swLight"></div></div>
+      <div class="darkpane" data-theme="dark" style="background:#241C17"><h3 style="color:#F6ECE0">다크</h3><div class="swatches" id="swDark"></div></div>
+    </div>
+    <div class="grid g2" style="margin-top:18px">
+      <div class="card"><h3>제목 · Jua</h3><div class="jua" style="font-size:34px;line-height:1.2">혼자 있어도 괜찮개</div><div class="jua" style="font-size:22px">오늘의 행동 요약</div><p class="note">둥글고 귀여운 제목용 글꼴입니다. 로고 글자와 큰 숫자에만 사용합니다.</p></div>
+      <div class="card"><h3>본문 · Gowun Dodum</h3><p style="font-size:17px">몸 긁기가 평소보다 자주 감지되었어요. 해당 장면을 확인해 보세요.</p><p class="sm muted">부드러운 곡선이어서 오래 읽어도 편안한 본문용 글꼴입니다. 최소 글자 크기는 12px입니다.</p></div>
+    </div>
+  </section>
+
+  <!-- 3. 구성 요소 -->
+  <section class="doc" id="parts">
+    <h2>4. 구성 요소</h2>
+    <div class="grid g2">
+      <div class="card"><h3>버튼 · 칩 · 입력</h3>
+        <div class="row"><button class="btn" type="button">분석 시작</button><button class="btn mint" type="button"><span class="ic" data-i="check"></span>맞아요</button><button class="btn ghost" type="button">수정하기</button><button class="btn danger" type="button">삭제</button></div>
+        <div class="row" style="margin-top:12px"><span class="chip on">몸 긁기</span><span class="chip">걷기·뛰기</span><span class="chip warn">판단 보류</span><span class="chip bad">모델 오류 후보</span></div>
+        <div class="row" style="margin-top:12px"><label class="field">시작<input class="input" value="10:20" size="6"></label><label class="field">종료<input class="input" value="12:05" size="6"></label><label class="field">알림<span class="toggle"></span></label></div></div>
+      <div class="card"><h3>안내 · 알림</h3>
+        <div class="banner"><span class="ic" data-i="alert"></span><div><b>몸 긁기가 평소보다 늘었어요</b><br><span class="sm muted">최근 7일 평균보다 많이 감지되었습니다. 장면을 확인해 보세요.</span></div></div>
+        <div class="banner info" style="margin-top:10px"><span class="ic" data-i="route"></span><div><b>13분 동안 반려견이 보이지 않았어요</b><br><span class="sm muted">산책이나 외출이었다면 이탈 구간으로 표시해 주세요.</span></div></div></div>
+      <div class="card" style="grid-column:1/-1"><h3>행동 타임라인 범례</h3>
+        <div class="tl" id="tlParts"></div><div class="axis"><span>00:00</span><span>02:00</span><span>04:00</span><span>06:00</span><span>08:00</span></div>
+        <div class="legend" style="margin-top:10px"><span><i style="background:var(--wood-soft)"></i>휴식</span><span><i style="background:var(--mint)"></i>활동</span><span><i style="background:var(--lemon)"></i>주의 관찰</span><span><i class="hatch"></i>이탈 구간(분석 제외)</span><span><i style="background:var(--surface);border-style:dashed"></i>미검출</span><span><i style="background:repeating-linear-gradient(90deg,var(--line) 0 3px,var(--surface) 3px 6px)"></i>판단 보류</span></div></div>
+    </div>
+  </section>
+
+  <!-- 5. 로그인과 시작 -->
+  <section class="doc" id="start">
+    <h2>5. 로그인과 시작</h2>
+    <p class="lead muted">소셜 로그인과 이메일 로그인을 모두 제공합니다. 필수 입력은 이메일, 비밀번호, 약관 동의뿐이며 소셜 로그인은 약관 동의만 받습니다. 캐릭터, 이름, 반려견 정보는 모두 선택이고 가입 뒤 설정에서 언제든 바꿀 수 있습니다.</p>
+    <div class="web">
+      <div class="bar"><span class="ic" data-i="lock"></span><b>honjaitgae.app/login</b></div>
+      <div class="body" style="grid-template-columns:1fr;min-height:0">
+        <div class="main">
+          <div class="grid g2">
+            <div class="card form">
+              <div class="logo-row"><img class="brandimg" src="assets/characters/shiba_smile.png" width="46" height="46" alt=""><div class="wm" style="font-size:26px">혼자있개</div></div>
+              <h3 style="margin:2px 0 0">로그인</h3>
+              <button class="social" type="button"><i style="background:#FEE500;border:1px solid var(--line)"></i>카카오로 계속하기</button>
+              <button class="social" type="button"><i style="background:#03C75A"></i>네이버로 계속하기</button>
+              <button class="social" type="button"><i style="background:#4285F4"></i>구글로 계속하기</button>
+              <div class="or">또는 이메일로</div>
+              <label class="field">이메일<input class="input" placeholder="name@example.com"></label>
+              <label class="field">비밀번호<input class="input" type="password" value="password"></label>
+              <button class="btn" type="button">로그인</button>
+              <div class="row sm muted" style="justify-content:space-between"><span>비밀번호를 잊으셨나요?</span><span>처음이세요? 회원가입</span></div>
+            </div>
+            <div class="card form">
+              <h3 style="margin:0">처음이신가요?</h3>
+              <p class="sm muted" style="margin:0">이메일과 비밀번호만 있으면 바로 시작할 수 있어요.</p>
+              <label class="field">이메일<input class="input" placeholder="name@example.com"></label>
+              <label class="field">비밀번호 (8자 이상)<input class="input" type="password" value="password"></label>
+              <label class="row sm"><span class="chip on"><span class="ic" data-i="check"></span></span>이용약관과 개인정보 처리방침에 동의합니다<span class="req">필수</span></label>
+              <button class="btn mint" type="button">시작하기</button>
+              <p class="note" style="margin:0">닉네임, 캐릭터, 반려견 정보는 건너뛰어도 됩니다.</p>
+            </div>
+          </div>
+          <div class="card"><h3>입력 항목</h3>
+            <table class="t"><tr><th>항목</th><th>구분</th><th>입력하지 않으면</th></tr>
+              <tr><td>이메일 · 비밀번호</td><td><span class="req" style="margin:0">필수</span></td><td>가입할 수 없음 (소셜 로그인은 불필요)</td></tr>
+              <tr><td>이용약관 · 개인정보 처리 동의</td><td><span class="req" style="margin:0">필수</span></td><td>가입할 수 없음</td></tr>
+              <tr><td>닉네임</td><td><span class="opt" style="margin:0">선택</span></td><td>이메일 앞부분을 사용</td></tr>
+              <tr><td>캐릭터 견종 · 이름</td><td><span class="opt" style="margin:0">선택</span></td><td>시바견 "혼자"</td></tr>
+              <tr><td>반려견 이름 · 견종 · 생일 · 성별 · 중성화</td><td><span class="opt" style="margin:0">선택</span></td><td>비워 둠, 서비스 이용에는 영향 없음</td></tr></table>
+            <p class="note">소셜 로그인은 각 서비스의 OAuth 연동이 필요합니다. 화면의 점 색은 구분용이며 각 서비스의 공식 로고가 아닙니다.</p></div>
+        </div>
+      </div>
+    </div>
+    <h3 style="margin-top:34px">앱 화면</h3>
+    <div class="phones">
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div>
+        <div class="pb" style="justify-content:center;gap:10px"><div class="stack" style="margin-bottom:6px"><img class="brandimg" src="assets/characters/shiba_smile.png" width="86" height="86" alt=""><div class="wm" style="font-size:26px">혼자있개</div></div>
+          <button class="social" type="button"><i style="background:#FEE500;border:1px solid var(--line)"></i>카카오로 계속하기</button>
+          <button class="social" type="button"><i style="background:#03C75A"></i>네이버로 계속하기</button>
+          <button class="social" type="button"><i style="background:#4285F4"></i>구글로 계속하기</button>
+          <button class="btn ghost" type="button" style="justify-content:center">이메일로 계속하기</button>
+          <span class="sm muted" style="text-align:center">계속하면 이용약관과 개인정보 처리방침에 동의하게 됩니다.</span></div></div>
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>함께할 친구를 골라요</b></div>
+        <div class="pb"><div class="breeds mini" data-breeds></div>
+          <label class="field">이름 (기본값 혼자)<input class="input nameInput" maxlength="10" value="혼자"></label></div>
+        <div class="sheet" style="gap:8px"><button class="btn mint" type="button" style="justify-content:center">시작하기</button><button class="btn ghost" type="button" style="justify-content:center">나중에 할게요</button></div></div>
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>반려견 정보</b><span class="opt" style="margin:0">모두 선택</span></div>
+        <div class="pb"><label class="field">이름<input class="input" placeholder="입력하지 않아도 돼요"></label>
+          <label class="field">견종<input class="input" placeholder="예: 시바견"></label>
+          <label class="field">생일<input class="input" placeholder="모르면 비워 두세요"></label>
+          <div class="row"><span class="chip">수컷</span><span class="chip">암컷</span><span class="chip">중성화</span></div></div>
+        <div class="sheet" style="gap:8px"><button class="btn mint" type="button" style="justify-content:center">저장하고 시작</button><button class="btn ghost" type="button" style="justify-content:center">건너뛰기</button></div></div>
+    </div>
+  </section>
+
+  <!-- 6. 웹 화면 -->
+  <section class="doc" id="web">
+    <h2>6. 웹 화면</h2>
+    <p class="lead muted">PC 브라우저 기준 화면입니다. 좌측 메뉴, 상단 제목, 본문 카드로 구성하고 창이 좁아지면 한 열로 바뀝니다.</p>
+
+    <h3>6-1. 영상 업로드와 이탈 구간 표시</h3>
+    <div class="web">
+      <div class="bar"><span class="ic" data-i="lock"></span><b>honjaitgae.app/upload</b></div>
+      <div class="body">
+        <aside class="side">
+          <div class="brand"><img class="brandimg" src="assets/characters/shiba_smile.png" alt="">혼자있개</div>
+          <a class="on"><span class="ic" data-i="upload"></span>영상 올리기</a><a><span class="ic" data-i="chart"></span>하루 리포트</a><a><span class="ic" data-i="clock"></span>타임라인</a><a><span class="ic" data-i="book"></span>행동 가이드</a><a><span class="ic" data-i="user"></span>내 반려견</a>
+          <div class="foot">다크 모드 · 설정</div>
+        </aside>
+        <div class="main">
+          <div class="head"><h3>영상 올리기</h3><button class="btn" type="button"><span class="ic" data-i="play"></span>분석 시작</button></div>
+          <div class="split">
+            <div class="card" style="display:flex;gap:16px;align-items:center;border-style:dashed">
+              <img class="ch" data-expr="smile" style="width:110px;height:110px" alt="">
+              <div><h3 style="margin:0">MP4 영상을 끌어다 놓으세요</h3><p class="sm muted">스마트폰이나 홈캠으로 촬영한 파일을 그대로 올릴 수 있어요.</p><div class="row"><button class="btn ghost sm" type="button">파일 선택</button><span class="chip on"><span class="ic" data-i="check"></span>living_room_1222.mp4 · 08:00:00</span></div></div>
+            </div>
+            <div class="card"><h3>영상 구간</h3><div class="tl" id="tlUpload"></div><div class="axis"><span>00:00</span><span>04:00</span><span>08:00</span></div><p class="note" style="margin-top:6px">빗금 구간은 분석에서 제외됩니다.</p></div>
+          </div>
+          <div class="card">
+            <h3>이탈 구간 표시</h3><p class="sm muted">반려견이 집에 없거나 보호자와 함께 있던 시간은 행동 분석이 필요 없어요. 구간과 사유를 알려 주세요.</p>
+            <div class="row" style="align-items:flex-end"><label class="field">시작<input class="input" value="03:10" size="6"></label><label class="field">종료<input class="input" value="05:00" size="6"></label>
+              <div class="row"><span class="chip on">산책</span><span class="chip">여행</span><span class="chip">병원</span><span class="chip">맡김</span><span class="chip">기타</span></div><button class="btn mint sm" type="button">구간 추가</button></div>
+            <table class="t" style="margin-top:12px"><tr><th>구간</th><th>사유</th><th>길이</th><th></th></tr><tr><td>03:10 – 05:00</td><td><span class="chip on">산책</span></td><td>1시간 50분</td><td><button class="btn ghost sm" type="button">삭제</button></td></tr></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:34px">6-2. 하루 요약 리포트</h3>
+    <div class="web">
+      <div class="bar"><span class="ic" data-i="lock"></span><b>honjaitgae.app/report</b></div>
+      <div class="body">
+        <aside class="side">
+          <div class="brand"><img class="brandimg" src="assets/characters/shiba_smile.png" alt="">혼자있개</div>
+          <a><span class="ic" data-i="upload"></span>영상 올리기</a><a class="on"><span class="ic" data-i="chart"></span>하루 리포트</a><a><span class="ic" data-i="clock"></span>타임라인</a><a><span class="ic" data-i="book"></span>행동 가이드</a><a><span class="ic" data-i="user"></span>내 반려견</a>
+        </aside>
+        <div class="main">
+          <div class="head"><h3>12월 22일 하루 요약</h3><div class="row"><span class="chip on">전체</span><span class="chip">몸 긁기</span><span class="chip">걷기·뛰기</span><span class="chip">돌기</span></div></div>
+          <div class="kpis"><div class="kpi"><small>분석한 시간</small><b>6시간 10분</b></div><div class="kpi"><small>휴식 비율</small><b>68%</b></div><div class="kpi"><small>활동 비율</small><b>24%</b></div><div class="kpi"><small>확인할 알림</small><b>1건</b></div></div>
+          <div class="card"><h3>행동 타임라인</h3><div class="tl" id="tlReport"></div><div class="axis"><span>00:00</span><span>02:00</span><span>04:00</span><span>06:00</span><span>08:00</span></div>
+            <div class="legend" style="margin-top:8px"><span><i style="background:var(--wood-soft)"></i>휴식</span><span><i style="background:var(--mint)"></i>활동</span><span><i style="background:var(--lemon)"></i>주의 관찰</span><span><i class="hatch"></i>이탈 구간: 산책</span></div></div>
+          <div class="split"><div class="card"><h3>행동별 횟수</h3><div class="bars" id="barsReport"></div></div>
+            <div class="card"><h3>알림</h3><div class="banner"><span class="ic" data-i="alert"></span><div><b>몸 긁기가 평소보다 늘었어요</b><br><span class="sm muted">02:00 부근 장면 3곳</span><div class="row" style="margin-top:8px"><button class="btn mint sm" type="button">장면 확인</button><button class="btn ghost sm" type="button">가이드 보기</button></div></div></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:34px">6-3. 주간·월간 리포트와 기간 비교</h3>
+    <div class="web">
+      <div class="bar"><span class="ic" data-i="lock"></span><b>honjaitgae.app/report/week</b></div>
+      <div class="body">
+        <aside class="side">
+          <div class="brand"><img class="brandimg" src="assets/characters/shiba_smile.png" alt="">혼자있개</div>
+          <a><span class="ic" data-i="upload"></span>영상 올리기</a><a class="on"><span class="ic" data-i="chart"></span>하루 리포트</a><a><span class="ic" data-i="clock"></span>타임라인</a><a><span class="ic" data-i="book"></span>행동 가이드</a><a><span class="ic" data-i="user"></span>내 반려견</a>
+        </aside>
+        <div class="main">
+          <div class="head"><h3>주간 리포트 · 12월 15일~21일</h3><div class="row"><div class="seg"><button type="button">하루</button><button type="button" class="on">주간</button><button type="button">월간</button></div><span class="chip warn">시뮬레이션 기록</span></div></div>
+          <div class="row" style="gap:8px"><span class="sm muted">비교 대상</span><span class="chip on">지난주 12월 8일~14일</span><span class="chip">지난달 같은 주</span></div>
+          <div class="kpis"><div class="kpi"><small>분석한 시간</small><b>41시간</b></div><div class="kpi"><small>휴식 비율</small><b>66%</b><small>지난주 64% · +2%p</small></div><div class="kpi"><small>활동 비율</small><b>25%</b><small>지난주 27% · −2%p</small></div><div class="kpi"><small>알림</small><b>3건</b><small>지난주 1건</small></div></div>
+          <div class="card"><h3>행동별 시간당 횟수 · 이번 주와 지난주</h3>
+            <div class="legend" style="margin-bottom:4px"><span><i style="background:var(--line)"></i>지난주</span><span><i style="background:var(--mint)"></i>이번 주</span></div>
+            <div style="display:grid;grid-template-columns:96px 1fr 64px;gap:10px;align-items:center;margin:9px 0;font-size:13px"><span>몸 긁기</span><div><div style="height:9px;border-radius:6px;background:var(--line);width:21%;margin-bottom:4px"></div><div style="height:9px;border-radius:6px;background:var(--lemon);width:34%"></div></div><b style="text-align:right">+62%</b></div><div style="display:grid;grid-template-columns:96px 1fr 64px;gap:10px;align-items:center;margin:9px 0;font-size:13px"><span>걷기·뛰기</span><div><div style="height:9px;border-radius:6px;background:var(--line);width:52%;margin-bottom:4px"></div><div style="height:9px;border-radius:6px;background:var(--mint);width:49%"></div></div><b style="text-align:right">−6%</b></div><div style="display:grid;grid-template-columns:96px 1fr 64px;gap:10px;align-items:center;margin:9px 0;font-size:13px"><span>빙글빙글 돌기</span><div><div style="height:9px;border-radius:6px;background:var(--line);width:6%;margin-bottom:4px"></div><div style="height:9px;border-radius:6px;background:var(--mint);width:5%"></div></div><b style="text-align:right">−17%</b></div><div style="display:grid;grid-template-columns:96px 1fr 64px;gap:10px;align-items:center;margin:9px 0;font-size:13px"><span>엎드리기</span><div><div style="height:9px;border-radius:6px;background:var(--line);width:84%;margin-bottom:4px"></div><div style="height:9px;border-radius:6px;background:var(--mint);width:89%"></div></div><b style="text-align:right">+6%</b></div>
+            <p class="sm muted" style="margin:8px 0 0">분석한 시간이 날마다 달라 횟수를 시간당으로 환산해 비교합니다. 이탈 구간(산책·여행·병원 등)은 제외합니다.</p></div>
+          <div class="banner"><span class="ic" data-i="alert"></span><div><b>몸 긁기가 지난주보다 62% 늘었어요</b><br><span class="sm muted">늘어난 날: 목요일, 금요일</span><div class="row" style="margin-top:8px"><button class="btn mint sm" type="button">해당 장면 확인</button><button class="btn ghost sm" type="button">가이드 보기</button></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:34px">6-4. AI 판정 확인·수정과 보호자 가이드</h3>
+    <div class="web">
+      <div class="bar"><span class="ic" data-i="lock"></span><b>honjaitgae.app/review</b></div>
+      <div class="body">
+        <aside class="side">
+          <div class="brand"><img class="brandimg" src="assets/characters/shiba_smile.png" alt="">혼자있개</div>
+          <a><span class="ic" data-i="upload"></span>영상 올리기</a><a><span class="ic" data-i="chart"></span>하루 리포트</a><a class="on"><span class="ic" data-i="clock"></span>타임라인</a><a><span class="ic" data-i="book"></span>행동 가이드</a><a><span class="ic" data-i="user"></span>내 반려견</a>
+        </aside>
+        <div class="main">
+          <div class="head"><h3>02:14 – 02:21 장면 확인</h3><span class="chip warn">AI 판정 확인 필요</span></div>
+          <div class="split">
+            <div class="card"><div class="scene"><div class="box"><b>몸 긁기 82%</b></div><img class="d ch" data-expr="neutral" alt=""></div>
+              <div class="prob" style="margin-top:14px"><div><span>몸 긁기</span><em style="--w:82%"></em><span>82%</span></div><div><span>앉기</span><em style="--w:11%"></em><span>11%</span></div><div><span>몸 털기</span><em style="--w:4%"></em><span>4%</span></div></div>
+              <div class="row" style="margin-top:14px"><button class="btn mint" type="button"><span class="ic" data-i="check"></span>맞아요</button><button class="btn ghost" type="button"><span class="ic" data-i="pencil"></span>다른 행동이에요</button><button class="btn ghost" type="button">판단 보류</button></div>
+              <div class="banner info" style="margin-top:12px"><span class="ic" data-i="flag"></span><div class="sm">수정하면 내용이 관리자에게 보고되어 AI 개선에 쓰입니다. 영상은 전송되지 않아요.</div></div></div>
+            <div class="card"><h3>몸 긁기, 이렇게 살펴보세요</h3>
+              <p class="sm"><b>일반적인 의미</b><br>가려움, 피부 건조, 외부 기생충, 알레르기 등 여러 원인과 관련될 수 있습니다. 서비스는 원인을 진단하지 않습니다.</p>
+              <p class="sm"><b>보호자가 확인할 사항</b></p><div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><span class="chip">긁는 부위에 붉은기·딱지가 있는지</span><span class="chip">최근 목욕·사료·환경이 바뀌었는지</span><span class="chip">하루 중 어느 시간에 늘었는지</span></div>
+              <p class="sm" style="margin-top:12px"><b>상담이 필요할 수 있는 상황</b><br>긁기가 며칠 이상 계속되거나 피부에 상처가 보이면 수의사와 상담해 보세요.</p>
+              <p class="note">출처: 가이드 데이터(JSON)에 연결된 수의학·동물행동학 자료 (예시 화면)</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:34px">6-5. 설정</h3>
+    <div class="web">
+      <div class="bar"><span class="ic" data-i="lock"></span><b>honjaitgae.app/settings</b></div>
+      <div class="body">
+        <aside class="side">
+          <div class="brand"><img class="brandimg" src="assets/characters/shiba_smile.png" alt="">혼자있개</div>
+          <a><span class="ic" data-i="upload"></span>영상 올리기</a><a><span class="ic" data-i="chart"></span>하루 리포트</a><a><span class="ic" data-i="clock"></span>타임라인</a><a><span class="ic" data-i="book"></span>행동 가이드</a><a class="on"><span class="ic" data-i="gear"></span>설정</a>
+        </aside>
+        <div class="main">
+          <div class="head"><h3>설정</h3><span class="chip on">모든 항목은 선택이고 기본값이 있어요</span></div>
+          <div class="grid g2">
+            <div class="card"><h3>캐릭터</h3><div class="breeds mini" data-breeds></div>
+              <label class="field" style="margin-top:12px">이름 (기본값 혼자)<input class="input nameInput" maxlength="10" value="혼자"></label></div>
+            <div class="card form"><h3 style="margin:0">내 반려견<span class="opt">선택</span></h3>
+              <div class="row"><label class="field" style="flex:1">이름<input class="input" placeholder="비워 둬도 돼요"></label><label class="field" style="flex:1">견종<input class="input" placeholder="예: 시바견"></label></div>
+              <div class="row"><label class="field" style="flex:1">생일<input class="input" placeholder="YYYY-MM-DD"></label><div class="row"><span class="chip">수컷</span><span class="chip">암컷</span><span class="chip">중성화</span></div></div></div>
+            <div class="card"><h3>알림 기준</h3>
+              <div class="set-row"><div>평소보다 늘면 알림<small>최근 7일 평균 대비</small></div><div class="row"><input class="input" value="2" size="3"><span class="sm muted">배 이상</span><span class="toggle"></span></div></div>
+              <div class="set-row"><div>같은 행동이 반복되면 알림<small>최소 횟수</small></div><div class="row"><input class="input" value="3" size="3"><span class="sm muted">회</span><span class="toggle"></span></div></div>
+              <div class="set-row"><div>화면에 보이지 않으면 안내<small>이탈 구간 표시 안내 기준</small></div><div class="row"><input class="input" value="30" size="3"><span class="sm muted">분</span><span class="toggle"></span></div></div>
+              <div class="set-row"><div>이탈 구간 기본 사유</div><div class="row"><span class="chip on">산책</span><span class="chip">기타</span></div></div></div>
+            <div class="card"><h3>화면과 개인정보</h3>
+              <div class="set-row"><div>화면 모드</div><div class="seg"><button type="button" data-pick="light">라이트</button><button type="button" data-pick="dark">다크</button><button type="button" data-pick="system">기기 설정</button></div></div>
+              <div class="set-row"><div>수정 내역을 관리자에게 보고<small>영상은 전송되지 않아요</small></div><span class="toggle"></span></div>
+              <div class="set-row"><div>보고에 장면 이미지 첨부<small>동의할 때만 첨부돼요</small></div><span class="toggle off"></span></div></div>
+            <div class="card" style="grid-column:1/-1"><h3>계정</h3>
+              <div class="set-row"><div>이메일<small>name@example.com</small></div><button class="btn ghost sm" type="button">변경</button></div>
+              <div class="set-row"><div>연결된 소셜 계정<small>카카오</small></div><button class="btn ghost sm" type="button">연결 관리</button></div>
+              <div class="set-row"><div>비밀번호</div><button class="btn ghost sm" type="button">변경</button></div>
+              <div class="row" style="margin-top:12px"><button class="btn ghost sm" type="button">로그아웃</button><button class="btn danger sm" type="button">회원 탈퇴</button></div></div>
+          </div>
+          <div class="row"><button class="btn" type="button">저장</button><button class="btn ghost" type="button">기본값으로 되돌리기</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. 앱 화면 -->
+  <section class="doc" id="app">
+    <h2>7. 앱 화면</h2>
+    <p class="lead muted">모바일 앱 화면입니다. 하단 탭 네 개로 이동하고, 리포트는 홈에서 하루·주간·월간으로 전환하며, 수정과 이탈 구간 입력은 아래에서 올라오는 시트로 처리합니다.</p>
+    <div class="phones">
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>안녕, <span class="pcall">혼자야</span></b><img class="ch" data-expr="smile" style="width:30px;height:30px" alt=""></div>
+        <div class="pb"><div class="mini" style="display:flex;gap:10px;align-items:center;background:var(--mint-soft);border-color:var(--mint)"><img class="ch" data-expr="smile" style="width:62px;height:62px" alt=""><div><b>오늘도 잘 지냈어요</b><br><span class="sm muted">휴식 68% · 활동 24%</span></div></div>
+          <div class="mini"><div class="row" style="justify-content:space-between"><b>하루 요약</b><span class="sm" style="color:var(--mint-ink)">주간 비교 ›</span></div><div class="tl" id="tlHome" style="margin-top:8px;height:22px"></div></div>
+          <div class="banner" style="font-size:12px"><span class="ic" data-i="alert"></span><div><b>몸 긁기가 늘었어요</b><br>장면 3곳 확인</div></div>
+          <button class="btn" type="button" style="justify-content:center"><span class="ic" data-i="upload"></span>영상 올리기</button></div>
+        <div class="tabs"><span class="on"><i class="ic" data-i="home"></i>홈</span><span><i class="ic" data-i="clock"></i>타임라인</span><span><i class="ic" data-i="book"></i>가이드</span><span><i class="ic" data-i="user"></i>내 정보</span></div></div>
+
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>리포트</b><span class="chip warn" style="font-size:10px;padding:2px 8px">시뮬레이션</span></div>
+        <div class="pb"><div class="seg" style="align-self:flex-start"><button type="button">하루</button><button type="button" class="on">주간</button><button type="button">월간</button></div>
+          <div class="mini"><b>12/15~12/21</b> <span class="sm muted">vs 지난주</span><div class="row" style="gap:8px;margin-top:6px"><span class="chip on">휴식 66% · +2%p</span></div></div>
+          <div class="mini"><b style="font-size:12px">행동별 시간당 횟수</b><div style="display:grid;grid-template-columns:62px 1fr 38px;gap:6px;align-items:center;margin:7px 0;font-size:11px"><span>몸 긁기</span><div><div style="height:6px;border-radius:4px;background:var(--line);width:21%;margin-bottom:3px"></div><div style="height:6px;border-radius:4px;background:var(--lemon);width:34%"></div></div><b style="text-align:right">+62%</b></div><div style="display:grid;grid-template-columns:62px 1fr 38px;gap:6px;align-items:center;margin:7px 0;font-size:11px"><span>걷기·뛰기</span><div><div style="height:6px;border-radius:4px;background:var(--line);width:52%;margin-bottom:3px"></div><div style="height:6px;border-radius:4px;background:var(--mint);width:49%"></div></div><b style="text-align:right">−6%</b></div><div style="display:grid;grid-template-columns:62px 1fr 38px;gap:6px;align-items:center;margin:7px 0;font-size:11px"><span>돌기</span><div><div style="height:6px;border-radius:4px;background:var(--line);width:6%;margin-bottom:3px"></div><div style="height:6px;border-radius:4px;background:var(--mint);width:5%"></div></div><b style="text-align:right">−17%</b></div><div style="display:grid;grid-template-columns:62px 1fr 38px;gap:6px;align-items:center;margin:7px 0;font-size:11px"><span>엎드리기</span><div><div style="height:6px;border-radius:4px;background:var(--line);width:84%;margin-bottom:3px"></div><div style="height:6px;border-radius:4px;background:var(--mint);width:89%"></div></div><b style="text-align:right">+6%</b></div></div>
+          <div class="banner" style="font-size:12px"><span class="ic" data-i="alert"></span><div><b>몸 긁기 +62%</b><br>목·금요일에 늘었어요</div></div></div>
+        <div class="tabs"><span class="on"><i class="ic" data-i="home"></i>홈</span><span><i class="ic" data-i="clock"></i>타임라인</span><span><i class="ic" data-i="book"></i>가이드</span><span><i class="ic" data-i="user"></i>내 정보</span></div></div>
+
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>영상 올리기</b></div>
+        <div class="pb"><div class="mini" style="border-style:dashed;text-align:center"><img class="ch" data-expr="smile" style="width:79px;height:79px" alt=""><br><b>MP4 선택됨</b><br><span class="sm muted">living_room_1222.mp4</span></div>
+          <div class="mini"><b>이탈 구간</b><div class="tl" id="tlUp2" style="margin:8px 0;height:22px"></div><span class="chip on">산책 03:10 – 05:00</span></div></div>
+        <div class="sheet"><b>이탈 구간 추가</b><div class="row"><span class="chip on">산책</span><span class="chip">여행</span><span class="chip">병원</span><span class="chip">맡김</span><span class="chip">기타</span></div><div class="row"><label class="field">시작<input class="input" value="03:10" size="5"></label><label class="field">종료<input class="input" value="05:00" size="5"></label></div><button class="btn mint" type="button" style="justify-content:center">추가하고 분석 제외</button></div></div>
+
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>타임라인</b><span class="ic" data-i="filter"></span></div>
+        <div class="pb"><div class="row" style="gap:6px"><span class="chip on">몸 긁기</span><span class="chip">걷기·뛰기</span><span class="chip">돌기</span></div>
+          <div class="mini"><div class="row" style="justify-content:space-between"><b>02:14</b><span class="chip on">몸 긁기 82%</span></div><div class="scene" style="margin-top:8px"><div class="box" style="left:28%;width:40%"><b style="font-size:10px">긁기</b></div><img class="d ch" data-expr="neutral" alt=""></div></div>
+          <div class="mini"><div class="row" style="justify-content:space-between"><b>02:41</b><span class="chip on">몸 긁기 74%</span></div></div>
+          <div class="mini"><div class="row" style="justify-content:space-between"><b>03:05</b><span class="chip warn">판단 보류</span></div></div></div>
+        <div class="tabs"><span><i class="ic" data-i="home"></i>홈</span><span class="on"><i class="ic" data-i="clock"></i>타임라인</span><span><i class="ic" data-i="book"></i>가이드</span><span><i class="ic" data-i="user"></i>내 정보</span></div></div>
+
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>판정 확인</b></div>
+        <div class="pb"><div class="scene"><div class="box" style="left:28%;width:40%"><b style="font-size:10px">몸 긁기 82%</b></div><img class="d ch" data-expr="neutral" alt=""></div></div>
+        <div class="sheet"><b>AI 판정이 맞나요?</b><div class="prob"><div><span>몸 긁기</span><em style="--w:82%"></em><span>82%</span></div><div><span>앉기</span><em style="--w:11%"></em><span>11%</span></div></div>
+          <div class="row"><button class="btn mint sm" type="button">맞아요</button><button class="btn ghost sm" type="button">수정</button><button class="btn ghost sm" type="button">보류</button></div><span class="sm muted">수정 내용은 관리자에게 보고됩니다.</span></div></div>
+
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>행동 가이드</b></div>
+        <div class="pb"><div class="mini" style="background:var(--lemon-soft);border-color:var(--lemon)"><b>몸 긁기</b><br><span class="sm">가려움 등 여러 원인과 관련될 수 있어요. 진단은 하지 않습니다.</span></div>
+          <div class="mini"><b>확인해 보세요</b><br><span class="sm muted">긁는 부위의 붉은기 · 환경 변화 · 늘어난 시간대</span></div>
+          <div class="mini"><b>상담이 필요할 수 있어요</b><br><span class="sm muted">며칠 이상 계속되거나 상처가 보일 때</span></div>
+          <div class="mini"><span class="sm muted">출처 목록 보기</span></div></div>
+        <div class="tabs"><span><i class="ic" data-i="home"></i>홈</span><span><i class="ic" data-i="clock"></i>타임라인</span><span class="on"><i class="ic" data-i="book"></i>가이드</span><span><i class="ic" data-i="user"></i>내 정보</span></div></div>
+
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>내 정보</b></div>
+        <div class="pb"><div class="mini" style="display:flex;gap:10px;align-items:center"><img class="ch" data-expr="smile" style="width:46px;height:46px" alt=""><div><b class="pname">혼자</b><br><span class="sm muted">name@example.com</span></div></div>
+          <div><div class="li"><span>캐릭터 · 이름</span><span>›</span></div><div class="li"><span>내 반려견</span><span>›</span></div><div class="li"><span>알림 기준</span><span>›</span></div><div class="li"><span>화면 모드</span><span>기기 설정 ›</span></div><div class="li"><span>개인정보 · 보고</span><span>›</span></div><div class="li"><span>계정</span><span>›</span></div></div></div>
+        <div class="tabs"><span><i class="ic" data-i="home"></i>홈</span><span><i class="ic" data-i="clock"></i>타임라인</span><span><i class="ic" data-i="book"></i>가이드</span><span class="on"><i class="ic" data-i="user"></i>내 정보</span></div></div>
+
+      <div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>캐릭터 · 이름</b></div>
+        <div class="pb"><div class="breeds mini" data-breeds></div><div class="mini" style="text-align:center"><img class="ch" data-expr="smile" style="width:102px;height:102px" alt=""></div>
+          <label class="field">이름 (기본값 혼자)<input class="input nameInput" maxlength="10" value="혼자"></label></div>
+        <div class="sheet" style="gap:8px"><button class="btn mint" type="button" style="justify-content:center">저장</button><button class="btn ghost" type="button" style="justify-content:center">기본값으로</button></div></div>
+    </div>
+  </section>
+
+  <!-- 8. 관리자 -->
+  <section class="doc" id="admin">
+    <h2>8. 관리자 페이지</h2>
+    <p class="lead muted">보호자가 수정한 내역을 모아 모델이 틀린 곳과 사용자가 잘못 입력한 곳을 가려냅니다. 자동 재학습은 하지 않고 분석 자료로만 씁니다.</p>
+    <div class="card form" style="max-width:420px;margin-bottom:18px"><h3 style="margin:0">관리자 로그인</h3>
+      <label class="field">이메일<input class="input" placeholder="admin@example.com"></label><label class="field">비밀번호<input class="input" type="password" value="password"></label><label class="field">인증 코드 (2단계)<input class="input" placeholder="6자리"></label>
+      <button class="btn" type="button">로그인</button><p class="note" style="margin:0">일반 사용자와 주소·계정을 분리하고 소셜 로그인은 쓰지 않습니다.</p></div>
+    <div class="web">
+      <div class="bar"><span class="ic" data-i="lock"></span><b>admin.honjaitgae.app/reports</b></div>
+      <div class="body">
+        <aside class="side">
+          <div class="brand"><img class="brandimg" src="assets/characters/shiba_smile.png" alt="">관리자</div>
+          <a><span class="ic" data-i="chart"></span>대시보드</a><a class="on"><span class="ic" data-i="flag"></span>수정 보고</a><a><span class="ic" data-i="alert"></span>오류 후보</a><a><span class="ic" data-i="layers"></span>모델 평가</a><a><span class="ic" data-i="user"></span>사용자</a><a><span class="ic" data-i="book"></span>가이드 관리</a>
+        </aside>
+        <div class="main">
+          <div class="head"><h3>수정 보고 집계</h3><div class="row"><span class="chip">최근 7일</span><button class="btn ghost sm" type="button">CSV 내려받기</button></div></div>
+          <div class="kpis"><div class="kpi"><small>수정 보고</small><b>—</b></div><div class="kpi"><small>모델 오류 후보</small><b>—</b></div><div class="kpi"><small>사용자 입력 오류 후보</small><b>—</b></div><div class="kpi"><small>검토 완료</small><b>—</b></div></div>
+          <p class="note" style="margin:-6px 0 0">장면 이미지는 보호자가 동의한 경우에만 첨부됩니다. 서비스 운영 전이라 집계 수치는 비어 있습니다. 아래 표는 화면 구성 예시입니다.</p>
+          <div class="split">
+            <div class="card"><h3>행동 쌍별 수정 집계</h3>
+              <table class="t"><tr><th>AI 예측</th><th>보호자 수정</th><th>건수</th><th>사용자 수</th></tr>
+                <tr><td>꼬리 내림</td><td>앉기</td><td>예시</td><td>예시</td></tr><tr><td>몸 털기</td><td>몸 긁기</td><td>예시</td><td>예시</td></tr><tr><td>눕기</td><td>엎드리기</td><td>예시</td><td>예시</td></tr></table>
+              <p class="note">여러 사용자가 같은 방향으로 고친 행동 쌍은 모델 오류 후보로 표시합니다.</p></div>
+            <div class="card"><h3>판별 기준</h3>
+              <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+                <div><span class="chip bad">모델 오류 후보</span><br>확률이 높은데 수정됨 · 여러 사용자가 같은 방향으로 수정</div>
+                <div><span class="chip warn">사용자 입력 오류 후보</span><br>수정을 번복함 · 한 영상에 수정이 몰림</div>
+              </div></div>
+          </div>
+          <div class="card"><h3>오류 후보 검토</h3>
+            <table class="t"><tr><th>구분</th><th>영상 ID</th><th>구간</th><th>예측 → 수정</th><th></th></tr>
+              <tr><td><span class="chip bad">모델 오류 후보</span></td><td>예시-001</td><td>02:14 – 02:21</td><td>몸 긁기 → 몸 털기</td><td><div class="row"><button class="btn mint sm" type="button">모델 오류</button><button class="btn ghost sm" type="button">사용자 오류</button><button class="btn ghost sm" type="button">보류</button></div></td></tr>
+              <tr><td><span class="chip warn">사용자 입력 오류 후보</span></td><td>예시-002</td><td>05:40 – 05:46</td><td>앉기 → 눕기 → 앉기</td><td><div class="row"><button class="btn mint sm" type="button">모델 오류</button><button class="btn ghost sm" type="button">사용자 오류</button><button class="btn ghost sm" type="button">보류</button></div></td></tr></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. 다크 모드 -->
+  <section class="doc" id="dark">
+    <h2>9. 다크 모드</h2>
+    <p class="lead muted">모든 화면은 같은 구조에서 색 값만 바뀝니다. 우측 상단 버튼으로 문서 전체를 전환하거나, 아래에서 라이트와 다크를 나란히 비교할 수 있습니다. 첫 방문 시 기기의 설정을 따릅니다.</p>
+    <div class="grid g2">
+      <div class="darkpane" data-theme="light"><div class="phones" style="grid-template-columns:1fr"><div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>안녕, <span class="pcall">혼자야</span></b><img class="ch" data-expr="smile" style="width:30px;height:30px" alt=""></div><div class="pb"><div class="mini" style="display:flex;gap:10px;align-items:center;background:var(--mint-soft);border-color:var(--mint)"><img class="ch" data-expr="smile" style="width:62px;height:62px" alt=""><div><b>오늘도 잘 지냈어요</b><br><span class="sm muted">휴식 68% · 활동 24%</span></div></div><div class="mini"><b>하루 요약</b><div class="tl" id="tlL" style="margin-top:8px;height:22px"></div></div><div class="banner" style="font-size:12px"><span class="ic" data-i="alert"></span><div><b>몸 긁기가 늘었어요</b><br>장면 3곳 확인</div></div></div><div class="tabs"><span class="on"><i class="ic" data-i="home"></i>홈</span><span><i class="ic" data-i="clock"></i>타임라인</span><span><i class="ic" data-i="book"></i>가이드</span><span><i class="ic" data-i="user"></i>내 정보</span></div></div></div></div>
+      <div class="darkpane" data-theme="dark"><div class="phones" style="grid-template-columns:1fr"><div class="phone"><div class="st"><span>9:41</span><span>5G</span></div><div class="ph"><b>안녕, <span class="pcall">혼자야</span></b><img class="ch" data-expr="smile" style="width:30px;height:30px" alt=""></div><div class="pb"><div class="mini" style="display:flex;gap:10px;align-items:center;background:var(--mint-soft);border-color:var(--mint)"><img class="ch" data-expr="smile" style="width:62px;height:62px" alt=""><div><b>오늘도 잘 지냈어요</b><br><span class="sm muted">휴식 68% · 활동 24%</span></div></div><div class="mini"><b>하루 요약</b><div class="tl" id="tlD" style="margin-top:8px;height:22px"></div></div><div class="banner" style="font-size:12px"><span class="ic" data-i="alert"></span><div><b>몸 긁기가 늘었어요</b><br>장면 3곳 확인</div></div></div><div class="tabs"><span class="on"><i class="ic" data-i="home"></i>홈</span><span><i class="ic" data-i="clock"></i>타임라인</span><span><i class="ic" data-i="book"></i>가이드</span><span><i class="ic" data-i="user"></i>내 정보</span></div></div></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* 캐릭터: 견종마다 표정 이미지 4장(웃음·울음·아리송·무표정)을 쓴다. 견종은 BREEDS에 항목을 더하면 늘어난다. */
+const BREEDS = [
+  {id:'shiba', name:'시바견'}, {id:'bichon', name:'비숑 프리제'}, {id:'maltese', name:'말티즈'}, {id:'jindo', name:'진돗개'},
+  {id:'pom', name:'포메라니안'}, {id:'mix', name:'믹스견'}, {id:'poodle', name:'푸들'}, {id:'corgi', name:'웰시코기'},
+  {id:'chi', name:'치와와'}, {id:'yorkie', name:'요크셔테리어'}, {id:'golden', name:'골든리트리버'}
+];
+/* 다크 모드 전용 이미지: 요소가 속한 가장 가까운 data-theme이 dark면 *_dark.png 사용 */
+const isDarkEl = el => (el.closest('[data-theme]') || document.documentElement).dataset.theme === 'dark';
+const imgOf = (id, expr, dark) => `assets/characters/${id}_${expr}${dark ? '_dark' : ''}.png`;
+function paintBrandImgs() {
+  document.querySelectorAll('img.brandimg').forEach(i => {
+    if (!i.dataset.base) i.dataset.base = i.getAttribute('src').replace(/\.png$/, '');
+    i.src = i.dataset.base + (isDarkEl(i) ? '_dark' : '') + '.png';
+  });
+  document.querySelectorAll('img.bimg').forEach(i => { i.src = imgOf(i.dataset.id, 'smile', isDarkEl(i)); });
+}
+const state = {breed: localStorage.getItem('hj-breed') || 'shiba', name: localStorage.getItem('hj-name') || '혼자'};
+if (!BREEDS.some(b => b.id === state.breed)) state.breed = 'shiba';
+/* 이름 뒤 호칭: 받침이 있으면 "아", 없으면 "야" */
+function callName(n) { const c = n.charCodeAt(n.length - 1); const jong = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0; return n + (jong ? '아' : '야'); }
+function renderBreeds() {
+  document.querySelectorAll('[data-breeds]').forEach(el => {
+    el.innerHTML = BREEDS.map(b => `<button type="button" class="breed${b.id === state.breed ? ' on' : ''}" data-id="${b.id}"><img class="bimg" data-id="${b.id}" src="${imgOf(b.id, 'smile')}" alt=""><b>${b.name}</b></button>`).join('');
+  });
+}
+function renderChar() {
+  document.querySelectorAll('img.ch').forEach(i => { i.src = imgOf(state.breed, i.dataset.expr || 'smile', isDarkEl(i)); });
+  paintBrandImgs();
+  document.querySelectorAll('.breed').forEach(el => el.classList.toggle('on', el.dataset.id === state.breed));
+  document.querySelectorAll('.pname').forEach(el => el.textContent = state.name);
+  document.querySelectorAll('.pcall').forEach(el => el.textContent = callName(state.name));
+  const cp = document.getElementById('callPreview'); if (cp) cp.textContent = `홈 화면 인사: "안녕, ${callName(state.name)}"`;
+}
+renderBreeds(); renderChar();
+document.addEventListener('click', e => {
+  const el = e.target.closest('.breed'); if (!el) return;
+  state.breed = el.dataset.id; localStorage.setItem('hj-breed', state.breed); renderChar();
+});
+document.addEventListener('input', e => {
+  if (!e.target.classList.contains('nameInput')) return;
+  state.name = e.target.value.trim() || '혼자'; localStorage.setItem('hj-name', state.name);
+  document.querySelectorAll('.nameInput').forEach(i => { if (i !== e.target) i.value = e.target.value; });
+  renderChar();
+});
+
+/* 아이콘 */
+const ICONS = {
+  home:'<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
+  upload:'<path d="M12 16V4m0 0L8 8m4-4l4 4M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/>',
+  chart:'<path d="M5 20V11M12 20V4M19 20v-6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  book:'<path d="M5 4h13v16H7a2 2 0 01-2-2z"/><path d="M9 8h6M9 12h6"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/>',
+  check:'<path d="M5 12l5 5 9-10"/>',
+  pencil:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+  filter:'<path d="M3 5h18l-7 8v6l-4-2v-4z"/>',
+  flag:'<path d="M5 21V4h12l-2 4 2 4H5"/>',
+  alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+  route:'<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 000-6h-4a3 3 0 010-6h6"/>',
+  play:'<path d="M7 4l13 8-13 8z"/>',
+  lock:'<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',
+  layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>',
+  moon:'<path d="M20 14a8 8 0 01-10-10 8 8 0 1010 10z"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>'
+};
+function paintIcons(root=document) {
+  root.querySelectorAll('.ic[data-i]').forEach(el => { el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[el.dataset.i] || ''}</svg>`; });
+}
+paintIcons();
+
+/* 타임라인 예시 데이터 (8시간 = 480분). 구성 예시이며 실제 분석 결과가 아니다. */
+const SEG = [['rest',0,50],['act',50,62],['rest',62,120],['watch',120,128],['rest',128,190],['away',190,300],['miss',300,312],['act',312,330],['rest',330,420],['hold',420,428],['rest',428,480]];
+const LABEL = {rest:'휴식',act:'활동',watch:'주의 관찰',hold:'판단 보류',miss:'미검출',away:'이탈 구간'};
+function strip(id, segs=SEG) {
+  const el = document.getElementById(id); if (!el) return;
+  el.innerHTML = segs.map(([k,a,b]) => `<span class="${k}" style="width:${(b-a)/480*100}%" title="${LABEL[k]}"></span>`).join('');
+}
+['tlParts','tlReport','tlHome','tlL','tlD'].forEach(id => strip(id));
+strip('tlUpload', [['rest',0,190],['away',190,300],['rest',300,480]]);
+strip('tlUp2', [['rest',0,190],['away',190,300],['rest',300,480]]);
+
+/* 행동별 횟수 예시 */
+document.getElementById('barsReport').innerHTML = [['눕기',70],['엎드리기',55],['앉기',48],['걷기·뛰기',34],['몸 긁기',22],['돌기',12]]
+  .map(([n,v]) => `<div><span>${n}</span><em style="width:${v}%"></em><span>예시</span></div>`).join('');
+
+/* 팔레트 견본 */
+const PAL = {
+  light: [['배경','#FFF9F0'],['표면','#FFFFFF'],['우드','#9A6232'],['우드 연한색','#EBD2AE'],['민트','#3DAA8E'],['레몬','#F7C948'],['경고','#C2452D'],['본문','#3B2F2A']],
+  dark:  [['배경','#241C17'],['표면','#2F251F'],['우드','#D9A06A'],['우드 연한색','#5A4330'],['민트','#5FCDB0'],['레몬','#F2C14E'],['경고','#F08A73'],['본문','#F6ECE0']]
+};
+for (const [k, id] of [['light','swLight'],['dark','swDark']])
+  document.getElementById(id).innerHTML = PAL[k].map(([n,h]) => `<div class="sw" style="background:${k==='light'?'#fff':'#2F251F'};color:${k==='light'?'#3B2F2A':'#F6ECE0'};border-color:${k==='light'?'#EBDCC6':'#4A3B30'}"><i style="background:${h}"></i><span>${n}<br>${h}</span></div>`).join('');
+
+/* 화면 모드: 라이트 / 다크 / 기기 설정 */
+const root = document.documentElement;
+function applyTheme(pref) {
+  localStorage.setItem('hj-theme', pref);
+  const t = pref === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : pref;
+  root.dataset.theme = t;
+  if (typeof renderChar === 'function') { renderChar(); paintBrandImgs(); }
+  document.getElementById('themeLabel').textContent = t === 'dark' ? '라이트 모드' : '다크 모드';
+  const ic = document.querySelector('#themeBtn .ic'); ic.dataset.i = t === 'dark' ? 'sun' : 'moon'; paintIcons(document.getElementById('themeBtn'));
+  document.querySelectorAll('[data-pick]').forEach(b => b.classList.toggle('on', b.dataset.pick === pref));
+}
+applyTheme(localStorage.getItem('hj-theme') || 'system');
+document.getElementById('themeBtn').addEventListener('click', () => applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'));
+document.addEventListener('click', e => { const p = e.target.closest('[data-pick]'); if (p) applyTheme(p.dataset.pick); });
+</script>
+</body>
+</html>
