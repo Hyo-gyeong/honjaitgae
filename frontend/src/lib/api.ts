@@ -1,0 +1,64 @@
+// 분석 서버(FastAPI) 호출. 브라우저가 서버를 직접 부르므로 영상이 Vercel을 거치지 않는다.
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+export type Behavior = { code: string; name: string; group: "rest" | "active" };
+export type Away = { start: number; end: number; reason: Reason };
+export type Reason = "walk" | "travel" | "hospital" | "care" | "other";
+export type Win = {
+  idx: number; start: number; end: number; label: number | null; prob: number | null;
+  top3: [number, number][]; hold: boolean; kind: "analyze" | "away" | "missing"; user_label: number | null;
+};
+export type BehaviorStat = { code: string; sec: number; count: number; share: number | null; per_hour: number | null; change?: number | null };
+export type Summary = {
+  analyzed_sec: number; away_sec: number; missing_sec: number; hold_sec: number;
+  rest_ratio: number | null; behaviors: BehaviorStat[];
+};
+export type VideoItem = { id: string; filename: string; recorded_on: string; created_at: string; status: "processing" | "done" | "failed"; progress: number; duration: number | null };
+export type Video = VideoItem & { error: string | null; away: Away[]; windows: Win[]; summary?: Summary };
+export type Compare = Record<"current" | "previous", Summary & { from: string; to: string }>;
+
+export const REASONS: Record<Reason, string> = { walk: "산책", travel: "여행", hospital: "병원", care: "다른 곳에 맡김", other: "기타" };
+
+export type Me = { id: number; provider: "local" | "kakao" | "naver" | "google"; email: string | null };
+
+// 로그인 토큰. 분석 서버가 발급하고, 요청마다 Authorization 헤더로 보낸다.
+const TOKEN = "honja-token";
+export const getToken = () => localStorage.getItem(TOKEN);
+export const setToken = (t: string) => localStorage.setItem(TOKEN, t);
+export const clearToken = () => localStorage.removeItem(TOKEN);
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  const token = getToken();
+  if (token) headers.set("Authorization", `Bearer ${token}`);
+  let res: Response;
+  try {
+    res = await fetch(API_URL + path, { ...init, headers });
+  } catch {
+    throw new Error(`분석 서버(${API_URL})에 연결할 수 없습니다. 서버를 켠 뒤 다시 시도하세요.`);
+  }
+  if (res.status === 401 && !path.startsWith("/auth/")) {
+    clearToken(); // 만료되었거나 로그아웃된 토큰
+    // 컴포넌트 밖이라 router를 쓸 수 없고, 화면 상태도 비워야 하므로 페이지를 새로 연다
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    location.assign("/login");
+  }
+  if (!res.ok) {
+    const body = await res.json().catch(() => null);
+    throw new Error(typeof body?.detail === "string" ? body.detail : `요청을 처리하지 못했습니다 (${res.status}).`);
+  }
+  return res.json();
+}
+
+export function clock(sec: number) {
+  const s = Math.round(sec), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const mm = String(m).padStart(h ? 2 : 1, "0"), ss = String(r).padStart(2, "0");
+  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+export function minutes(sec: number) {
+  if (sec >= 3600) return `${(sec / 3600).toFixed(1)}시간`;
+  return sec >= 60 ? `${Math.round(sec / 60)}분` : `${Math.round(sec)}초`;
+}
+
+export const pct = (v: number | null | undefined) => (v == null ? "–" : `${Math.round(v * 100)}%`);
