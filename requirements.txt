@@ -1,0 +1,16 @@
+# 버전은 환경 구축 후 pip freeze 결과로 고정한다.
+numpy
+pandas
+scikit-learn
+opencv-python
+pillow
+matplotlib
+tqdm
+
+# 분석 서버(FastAPI) 패키지는 backend/requirements.txt, 화면(Next.js)은 frontend/package.json
+
+# torch / torchvision 은 CUDA 버전에 맞춰 별도 설치한다 (pytorch.org 안내 참고).
+# 로컬 PC는 현재 CPU 빌드(2.15.0+cpu)이며, 학습은 GPU 서버에서 한다.
+#
+# YOLO(ultralytics)는 AGPL-3.0 라이선스라 사용을 결정할 때 추가한다.
+markdown
