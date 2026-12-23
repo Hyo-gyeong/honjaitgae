@@ -279,3 +279,8 @@
   - `honjaitgae`에서 새로 시작한 세션의 `/permissions`·`/hooks`에서 규칙과 Hook 등록을 확인했습니다.
 - 검증 중 수정: Windows 기본 인코딩(cp949) 때문에 Hook이 한글 경로를 놓치고 ESLint 출력을 읽지 못했습니다. 입력과 출력을 UTF-8로 읽도록 고쳤습니다.
 - 미실행: GitHub Actions와 Gitleaks 실제 실행(첫 push 이후 확인), ruff(미설치, 구문 검사만 동작).
+
+### 첫 push와 CI 정비 (2026-12-23)
+- 첫 push의 CI에서 frontend가 `Cannot find name 'LayoutProps'`로 실패했습니다. 이 타입은 Next.js가 `.next/types`에 생성하는데, 새로 받은 CI 환경에는 없었습니다. `typecheck`를 `next typegen && tsc --noEmit`으로 바꾸고 새 복제본에서 typecheck·build 통과를 확인했습니다(PR #6, CI 3개 통과).
+- Dependabot PR 5개 검토: Actions `checkout`·`setup-node` 4→7, `setup-python` 5→7은 Node 24 대응이 주 변경이고, checkout의 BREAKING은 `pull_request_target` 전용이라 우리 CI와 무관합니다. TypeScript 5.9→7.1은 JavaScript API가 없는 Go 기반 버전으로, Next.js 16.5 빌드는 지원하지만 ESLint(typescript-eslint)와의 호환은 CI로 확인이 필요합니다. `@types/node` 20→26은 로컬·CI의 Node 26과 맞습니다. 5개 모두 메이저 업데이트라 직접 머지 대상입니다.
+- 자동 머지 도입: `.github/workflows/auto-merge.yml`. 소유자 PR과 Dependabot 패치·마이너를 CI 통과 시 Squash 머지합니다. 이유: 1인 개발에서 CI 통과 후 수동 머지 단계를 줄이기 위해서입니다. 메이저 업데이트는 호환성 위험이 있어 제외했습니다.

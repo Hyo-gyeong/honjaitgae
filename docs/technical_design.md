@@ -262,7 +262,10 @@ Training 이미지 파일명의 프레임 번호로 200ms 간격(5fps, 프레임
 - Dependabot(`.github/dependabot.yml`): pip·npm 주 1회, GitHub Actions 월 1회.
 
 ### PR 정책
-- `feat/*`·`fix/*` 브랜치 → PR(`.github/pull_request_template.md`: 목적, 변경 내용, 테스트, 보안 영향, 화면 확인) → CI 3개 통과 → 본인 머지.
+- `feat/*`·`fix/*` 브랜치 → PR(`.github/pull_request_template.md`: 목적, 변경 내용, 테스트, 보안 영향, 화면 확인) → CI 3개 통과 → Squash 자동 머지.
+- 자동 머지(`.github/workflows/auto-merge.yml`): PR이 열리면 `gh pr merge --auto --squash`로 머지를 예약하고, 필수 상태 검사가 모두 통과하는 순간 GitHub가 머지합니다. 대상은 저장소 소유자의 PR과 Dependabot 패치·마이너 업데이트입니다. Dependabot 메이저 업데이트는 `dependabot/fetch-metadata`로 구분해 제외하고 직접 검토합니다. 외부 포크 PR은 대상이 아니며 쓰기 권한도 받지 못합니다.
+- `GITHUB_TOKEN`으로 머지한 커밋은 다른 워크플로를 실행하지 않으므로, 자동 머지 뒤 `main` push CI는 돌지 않습니다(PR에서 같은 검사를 이미 통과). Vercel 배포는 GitHub 앱 연동이라 그대로 일어납니다.
+- 저장소 설정의 "Allow auto-merge"를 켜야 하며, Ruleset의 필수 상태 검사가 없으면 머지 예약이 거부됩니다.
 - `main`은 GitHub Rulesets로 보호합니다: PR 필수(승인 0명), 필수 상태 검사 `backend`·`frontend`·`security`, force push·삭제 차단.
 
 ### 배포 구조

@@ -25,7 +25,7 @@
 
 ## 브랜치·커밋 규칙
 - `main`은 항상 동작하는 상태만 유지. 직접 푸시 금지.
-- 기능은 `feat/기능명`, 버그는 `fix/버그명` 브랜치에서 작업 후 Pull Request로 머지. CI(`.github/workflows/ci.yml`)가 통과한 뒤 본인이 머지한다. Force Push 금지.
+- 기능은 `feat/기능명`, 버그는 `fix/버그명` 브랜치에서 작업 후 Pull Request로 머지. CI(`.github/workflows/ci.yml`)가 통과하면 `auto-merge.yml`이 Squash로 자동 머지한다(소유자 PR, Dependabot 패치·마이너). Dependabot 메이저 업데이트는 검토 후 직접 머지한다. Force Push 금지.
 - `main`에 머지하면 Vercel Production 배포가 자동으로 일어날 수 있다.
 - 커밋은 기능별·파일별로 나눈다. 메시지는 영어, Conventional Commits(`feat`, `fix`, `docs`, `style`, `refactor`, `test`, `chore`).
 - 커밋 메시지에 AI 도구 관련 문구(Co-Authored-By 등)를 쓰지 않는다.

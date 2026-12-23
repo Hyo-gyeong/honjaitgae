@@ -123,7 +123,7 @@ Vercel 함수는 요청 크기 4.5MB, 실행 시간 최대 300초(무료 요금�
 | 브랜치 | `main` 직접 푸시 금지, `feat/`·`fix/` 브랜치 후 PR 머지 |
 | 커밋 | Conventional Commits, 기능별·파일별 분리 |
 | 제외 | 원천 데이터, 모델 가중치, `.env`, API 키 |
-| CI | PR마다 GitHub Actions가 백엔드 테스트, 화면 린트·타입 검사·빌드, 비밀정보·제외 파일 검사를 실행하고, 모두 통과해야 머지합니다. |
+| CI | PR마다 GitHub Actions가 백엔드 테스트, 화면 린트·타입 검사·빌드, 비밀정보·제외 파일 검사를 실행하고, 모두 통과하면 자동으로 머지합니다(Dependabot 메이저 업데이트는 직접 검토). |
 | 의존성 | Dependabot이 pip·npm·Actions 업데이트를 PR로 올립니다. |
 | 배포 | `main` 머지 시 화면은 Vercel에 자동 배포, 분석 서버는 발표용 PC에서 실행 |
 | 라이선스 | AGPL-3.0 (YOLO11n 라이선스 조건) |
