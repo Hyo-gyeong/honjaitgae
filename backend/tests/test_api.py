@@ -14,12 +14,28 @@ import pytest
 import torch
 from fastapi.testclient import TestClient
 
+from src.data.clips import pick_windows
 from src.data.dataset import CLASSES
-from src.models.nets import FrameNet
+from src.models.nets import ClipNet, FrameNet
 
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("HONJA_MODEL", "areg")
+    yield from make_client(tmp_path, monkeypatch)
+
+
+@pytest.fixture()
+def clip_client(tmp_path, monkeypatch):
+    """HONJA_MODEL=clip(통합 크롭 R(2+1)D-18) 서버. 가중치는 무작위다."""
+    weights = tmp_path / "c.pt"
+    torch.save(ClipNet(len(CLASSES), pretrained=False).state_dict(), weights)
+    monkeypatch.setenv("HONJA_MODEL", "clip")
+    monkeypatch.setenv("HONJA_CLIP_WEIGHTS", str(weights))
+    yield from make_client(tmp_path, monkeypatch)
+
+
+def make_client(tmp_path, monkeypatch):
     weights = tmp_path / "w.pt"
     torch.save(FrameNet(len(CLASSES), pretrained=False).state_dict(), weights)
     monkeypatch.setenv("HONJA_WEIGHTS", str(weights))
@@ -148,3 +164,48 @@ def test_social_login(client, monkeypatch):
     # 같은 state는 두 번 쓸 수 없다
     again = client.get(f"/auth/kakao/callback?code=c&state={q['state'][0]}", follow_redirects=False)
     assert "error=" in again.headers["location"]
+
+
+def test_pick_windows():
+    """⑤ 창 고르기: 4장 간격 + 구간 마지막 8장(중복 없음), 시간 공백에서 끊기, 8장 중 4장 이상 검출."""
+    def starts(ms, det=None):
+        det = det or [True] * len(ms)
+        items = [(i, t, (0, 0, 1, 1) if d else None, None) for i, (t, d) in enumerate(zip(ms, det))]
+        return [w[0][0] for w in pick_windows(items)]
+
+    step = lambda n, t0=0: [t0 + 200 * i for i in range(n)]  # noqa: E731
+    assert starts(step(11)) == [0, 3]          # 4장 간격 0 + 마지막 8장(3~10)
+    assert starts(step(12)) == [0, 4]          # 마지막 8장이 이미 있으면 더하지 않는다
+    assert starts(step(7)) == []
+    assert starts(step(10) + step(8, 3000)) == [0, 2, 10]  # 1.2초 공백에서 구간을 끊고 잇지 않는다
+    assert starts(step(8), [True] * 3 + [False] * 5) == []
+    assert starts(step(8), [True] * 4 + [False] * 4) == [0]
+
+
+def test_clip_windows():
+    """클립 가운데 시각의 2초 칸에 넣고, 칸마다 확률 평균 → 0.4 기준. 클립이 없는 칸은 판정 불가."""
+    from backend.app import inference
+    hi, lo = np.full(13, 0.5 / 12), np.full(13, 0.7 / 12)
+    hi[3], lo[5] = 0.5, 0.3   # hi: 3번 행동 0.5, lo: 5번 행동 0.3(최고값이 0.4 미만)
+    rows = inference.clip_windows([(0.0, 1.4, hi), (0.8, 2.2, hi), (2.4, 3.8, lo)], 6.0)
+    assert [r["kind"] for r in rows] == ["analyze", "analyze", "missing"]
+    assert rows[0]["label"] == 3 and not rows[0]["hold"]   # 가운데 0.7초·1.5초 → 0~2초 칸
+    assert rows[1]["hold"] and rows[1]["prob"] < 0.4        # 가운데 3.1초 → 2~4초 칸, 확신 낮음
+    assert rows[2]["label"] is None and rows[2]["top3"] == []
+
+
+def test_clip_flow(clip_client, tmp_path):
+    """HONJA_MODEL=clip으로 업로드 → 분석 → 리포트. 응답 형식은 기본 모델과 같다."""
+    from backend.app import inference
+    auth = signup(clip_client, "c@test.com")
+    make_video(tmp_path / "dog.mp4")  # 6초, 10fps → 5fps 30장
+    _, clips = inference.clip_probs(tmp_path / "dog.mp4")
+    assert [round(c[0], 1) for c in clips] == [0.0, 0.8, 1.6, 2.4, 3.2, 4.0, 4.4]  # 마지막 8장은 22~29번
+    assert all(abs(c[1] - c[0] - 1.4) < 1e-6 for c in clips)
+    vid = upload(clip_client, tmp_path / "dog.mp4", auth, recorded_on="2026-12-21").json()["id"]
+    v = clip_client.get(f"/videos/{vid}", headers=auth).json()
+    assert v["status"] == "done", v.get("error")
+    assert [w["kind"] for w in v["windows"]] == ["analyze"] * 3
+    assert all(len(w["top3"]) == 3 and isinstance(w["hold"], bool) for w in v["windows"])
+    rep = clip_client.get("/reports/compare?period=week&end=2026-12-21", headers=auth).json()
+    assert rep["current"]["analyzed_sec"] == 6

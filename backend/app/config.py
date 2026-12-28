@@ -15,6 +15,9 @@ if _env.exists():
 DATA = Path(os.getenv("HONJA_DATA", ROOT / "backend" / "data"))
 
 WEIGHTS = Path(os.getenv("HONJA_WEIGHTS", ROOT / "models" / "a_reg" / "best.pt"))
+# 행동 모델. clip(기본): 통합 크롭 R(2+1)D-18(8장 클립, 4장 간격 + 구간 마지막 8장). areg: 프레임별 ResNet18
+MODEL = os.getenv("HONJA_MODEL", "clip")
+CLIP_WEIGHTS = Path(os.getenv("HONJA_CLIP_WEIGHTS", ROOT / "models" / "c_unified" / "final.pt"))
 DETECTOR = os.getenv("HONJA_DETECTOR", "yolo")  # full이면 검출 없이 화면 전체를 쓴다(테스트용)
 DETECTOR_WEIGHTS = Path(os.getenv("HONJA_DETECTOR_WEIGHTS", ROOT / "models" / "detectors" / "yolo11n.onnx"))
 DB_PATH = DATA / "honja.db"

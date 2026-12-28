@@ -15,8 +15,9 @@
 
 ## 작업 위임·승인 (전역 지침의 "실행 전 허락" 규칙을 이 프로젝트에서 구체화)
 - 사용자가 승인한 작업 범위 안의 코드 수정·테스트·린트·빌드는 매 단계 다시 묻지 않고 진행한다. 범위를 벗어나는 변경이 필요하면 멈추고 묻는다.
-- 아래는 범위 안이라도 매번 따로 승인받는다: git add·commit·push·merge·reset·init·원격 연결, SSH·SCP·GPU 서버 작업, 외부 서비스 연결·배포(Vercel 등), `data/`·`models/`·`outputs/` 변경·삭제, 의존성 추가·삭제(`npm ci`, `pip install -r` 재설치는 제외), 유료 서비스.
-- `.claude/settings.json`의 권한 규칙과 Hook이 위 항목 일부를 막거나 확인을 요청한다. 문자열 검사라서 완전하지 않으므로 규칙 자체를 지킨다.
+- 아래는 매번 따로 승인받는다. 이미 승인한 작업은 그 범위 안에서 다시 묻지 않는다: git add·commit·push·merge·reset·init·원격 연결, 학습(GPU 포함)·전처리·데이터 분할 실행, GPU 서버 데이터 업로드·서버 파일 삭제, 외부 서비스 연결·배포(Vercel 등), `data/`·`models/`·`outputs/` 변경·삭제, 의존성 추가·삭제(`npm ci`, `pip install -r` 재설치는 제외), 유료 서비스.
+- 코드·설정·로그 조회와 검색(`train_c.py`를 읽는 것 포함)은 실행이 아니므로 승인 없이 한다.
+- `.claude/settings.json`의 권한 규칙과 Hook이 위 항목 일부를 막거나 확인을 요청한다. Hook은 명령의 모든 구간이 순수 조회(cat·grep·`sed -n`·ls 등, 쓰기 리디렉션 없음)일 때만 확인 요청을 건너뛴다. 문자열 검사라서 완전하지 않으므로 규칙 자체를 지킨다.
 
 ## 폴더별 지침·도구
 - `frontend/CLAUDE.md`, `backend/CLAUDE.md`, `src/CLAUDE.md`에 폴더별 규칙과 완료 기준이 있다.
@@ -40,7 +41,7 @@
 ## 라이브러리
 - 사용: PyTorch, torchvision, OpenCV, NumPy, Pandas, scikit-learn, FastAPI, SQLite, Next.js(TypeScript)
 - 사용 안 함: Streamlit(Vercel 배포 불가)
-- 반려견 검출: YOLO11n ONNX 320(onnxruntime, AGPL-3.0). 선정 근거는 `docs/development_log.md`의 검출기 벤치마크
+- 반려견 검출: YOLO11n ONNX 320(onnxruntime, AGPL-3.0), COCO dog 클래스만 인정, 점수 0.10. 선정 근거는 `docs/development_log.md`의 검출기 벤치마크와 dog만 인정한 검출 모델 비교
 - Next.js 16은 API가 바뀌었으므로 코드 작성 전 `frontend/node_modules/next/dist/docs/`를 확인한다.
 
 ## 핵심 설계 원칙
@@ -57,6 +58,14 @@
 
 ## 기록
 - 사용자가 질문하거나 이해하지 못한 내용, 사용자가 한 실수는 `docs/development_log.md`의 "질문과 주의점 정리" 절에 남긴다. 전역 지침의 README 기록 규칙을 이 프로젝트에서 대신한다. `README.md`는 방문자용 소개 문서로 유지한다.
+
+## 기획서 변경 관리
+- 실험·조사 결과는 `docs/development_log.md`에 쓴다. 그중 최종 모델·사용 데이터·평가 방법·서비스 범위처럼 제출용 기획서에 영향을 주는 변경은 `docs/plan_versions/PENDING.md`에 짧게 남긴다(변경 내용, 근거, 마지막 승인본과의 차이, 상태: 미제안·보류·반영 완료). 실험 중인 후보는 확정 계획과 구분한다.
+- 변경마다 기획서를 고치지 않는다. 최종 모델 확정, 여러 변경을 한 번에 반영할 수 있을 때, 발표·제출 전에 미반영 항목을 묶어 제안한다. 제안은 "현재 기획서 내용 / 실제 변경 사항 / 지금 반영이 필요한 이유"만 쓴다.
+- 사용자가 명시적으로 승인하기 전에는 `docs/project_plan.md` 수정, 새 MD·PDF 생성, 버전 번호 올리기를 하지 않는다. 일부만 승인하면 그 항목만 반영한다.
+- 거절·보류한 항목은 `PENDING.md`에서 지우지 않고 결정 날짜와 이유를 남긴다. 같은 제안을 반복하지 말고, 모델·데이터 확정이나 발표·제출 직전에 묶어서 다시 제안하며 이전 보류 항목임을 알린다.
+- 새 세션에서는 마지막 승인본과 `PENDING.md`를 먼저 확인한다.
+- 승인 후: `project_plan.md`에 반영하고 버전을 한 단계 올린다. `docs/plan_versions/honjaitgae_project_plan_v###_YYYY-MM-DD.md`와 같은 이름의 `.pdf`를 한 쌍으로 저장한다(최초 v001, 날짜는 한국 시간 승인본 작성일, 이전 버전 보존). MD에서 PDF를 만들고 버전·날짜·본문 일치와 PDF의 한글·표·설계도·페이지 잘림을 점검한다. 검증 후 `CHANGELOG.md`에 버전과 핵심 변경점을 적고 대기 항목을 반영 완료로 표시한다. 완료 보고는 버전, 반영한 변경, MD·PDF 경로만 쓴다. Google Drive 업로드는 사용자가 한다.
 
 ## 반복 오류·규칙
 - (같은 실수를 두 번 지적받으면 여기에 추가한다)
