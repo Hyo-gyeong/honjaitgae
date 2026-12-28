@@ -101,6 +101,7 @@ def test_flow(client, tmp_path):
     adm = client.get("/admin/summary", headers={"X-Admin-Password": "test-password"}).json()
     assert adm["corrections"] == 1
     assert adm["pairs"][0]["corrected"] == CLASSES[other]
+    assert adm["user_error"]["summary"]["reporters"] == 1
 
     r = client.put(f"/videos/{vid}/away", json=[], headers=u1).json()
     assert r["windows"][0]["kind"] == "analyze"
