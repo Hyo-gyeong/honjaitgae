@@ -1,8 +1,9 @@
 """반려견 영역 검출.
 
 YOLO11n(COCO 사전학습)을 320 입력 ONNX로 바꿔 onnxruntime으로 돌린다(AGPL-3.0).
-4종 비교(scripts/bench_detectors.py)에서 정확도는 가장 높고 CPU 사용은 가장 적었다.
-실내 소형견을 고양이·곰 인형 등으로 자주 착각하므로, 아래 동물 종류로 나온 박스는 모두 반려견 위치로 쓴다.
+COCO의 dog 클래스 점수만 보고, 점수 0.10 이상인 박스 중 가장 높은 하나를 쓴다.
+동물 7종을 모두 인정하던 이전 설정보다 고양이·인형 오검출이 크게 줄고 행동 점수는 같았다
+(docs/development_log.md의 dog만 인정한 검출 모델 비교).
 반려견이 없으면 None을 돌려주고, 그 구간은 '미검출'로 기록된다.
 모델 파일 만들기: models/detectors에서 `yolo export model=yolo11n.pt format=onnx imgsz=320`
 """
@@ -14,8 +15,8 @@ import numpy as np
 
 from . import config
 
-ANIMALS = ["dog", "cat", "teddy bear", "sheep", "bear", "horse", "cow"]
-SIZE, SCORE = 320, 0.25  # 벤치마크와 같은 기준
+TARGET = ["dog"]  # 반려견 위치로 인정하는 클래스
+SIZE, SCORE = 320, 0.10
 
 _sess, _ids, _lock = None, None, threading.Lock()
 
@@ -27,7 +28,7 @@ def _load():
             import onnxruntime as ort
             s = ort.InferenceSession(str(config.DETECTOR_WEIGHTS), providers=["CPUExecutionProvider"])
             names = ast.literal_eval(s.get_modelmeta().custom_metadata_map["names"])
-            _ids = np.array([k for k, v in names.items() if v in ANIMALS])
+            _ids = np.array([k for k, v in names.items() if v in TARGET])
             _sess = s
     return _sess, _ids
 
