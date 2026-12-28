@@ -28,8 +28,6 @@
       "Bash(gh pr create:*)",
       "Bash(gh pr merge:*)",
       "Bash(gh repo:*)",
-      "Bash(ssh:*)",
-      "Bash(scp:*)",
       "Bash(vercel:*)",
       "Bash(npx vercel:*)"
     ],

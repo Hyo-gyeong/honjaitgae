@@ -75,17 +75,17 @@ def system():
     cx = X + W / 2
     rows = [
         (18, "웹 화면 · Next.js (Vercel 배포)", "보호자: MP4 업로드 · 이탈 구간 표시 · 판정 수정", "user"),
-        (118, "분석 서버 · FastAPI", "로그인 · 업로드 · 판정 수정 · 리포트 · 관리자 API", "base"),
-        (212, "영상 처리 · OpenCV", "5fps 샘플링 · YOLO11n(ONNX) 반려견 검출 · 크롭\n미검출 구간은 별도 기록", "base"),
-        (306, "행동 분류 AI · PyTorch", "ResNet18 (모델 A) / ResNet18 + GRU (모델 B)\n13종 확률 · 판단 보류", "focal"),
+        (118, "분석 서버 · FastAPI (발표용 PC, ngrok 고정 주소)", "로그인 · 업로드 · 판정 수정 · 리포트 · 관리자 API", "base"),
+        (212, "영상 처리 · OpenCV", "5fps 샘플링 · YOLO11n(ONNX) 반려견 검출\n연속 8장에 같은 영역을 적용해 크롭", "base"),
+        (306, "행동 분류 AI · PyTorch", "R(2+1)D-18 (모델 C, 연속 8장)\n13종 확률 · 판단 보류 · 판정 불가", "focal"),
         (400, "SQLite", "2초 단위 행동 기록 · 이탈 구간 · 수정 보고\n영상은 분석 후 삭제", "base"),
     ]
     for y, t, sub, k in rows:
         s.box(X, y, W, H, t, sub, k)
-    down(s, cx, 76, 118, label="영상은 브라우저에서 분석 서버로 직접 전송")
+    down(s, cx, 76, 118, label="영상은 브라우저에서 ngrok 주소로 분석 서버에 직접 전송")
     for y in (176, 270, 364):
         down(s, cx, y, y + 36)
-    cols = [(20, "하루·주간·월간 리포트", "기간 비교 · 규칙 기반 알림"), (255, "행동별 보호자 가이드", "의미 · 확인 사항 · 출처"),
+    cols = [(20, "하루·주간·월간 리포트", "평균 · 날짜 비교 · 특이점 요약"), (255, "행동별 보호자 가이드", "의미 · 확인 사항 · 출처"),
             (490, "수정 보고 집계", "모델 오류 · 입력 오류 후보")]
     for x, t, sub in cols:
         s.box(x, 508, 210, H, t, sub)
@@ -126,20 +126,23 @@ def training():
 
 
 def models():
-    """모델 A와 모델 B의 구조 비교."""
-    s = Svg(720, 470)
+    """모델 A·B·C의 구조 비교. 서비스 최종 모델은 C."""
+    s = Svg(720, 490)
+    W = 220
     for x0, title, steps, kind in (
-        (50, "모델 A · ResNet18", ["프레임 1장", "ResNet18 (전이학습)", "분류기 FC", "행동 13종 확률"], "base"),
-        (390, "모델 B · ResNet18 + GRU", ["프레임 N장 (5fps 연속)", "ResNet18 특징 추출", "GRU (시간 흐름 학습)", "행동 13종 확률"], "focal"),
+        (15, "모델 A · ResNet18", ["프레임 1장", "ResNet18 (전이학습)", "분류기 FC", "행동 13종 확률"], "base"),
+        (250, "모델 B · ResNet18 + GRU", ["프레임 N장 (5fps 연속)", "ResNet18 특징 추출", "GRU (시간 흐름)", "행동 13종 확률"], "base"),
+        (485, "모델 C · R(2+1)D-18 (최종)", ["연속 8장 (5fps, 약 1.6초)", "8장 통합 크롭 112px", "R(2+1)D-18 (시공간)", "행동 13종 확률"], "focal"),
     ):
-        s.text(x0 + 140, 30, title, 15, INK, "middle", 700)
+        s.text(x0 + W / 2, 30, title, 14, INK, "middle", 700)
         for i, t in enumerate(steps):
             y = 56 + i * 96
-            k = "focal" if (kind == "focal" and "GRU" in t) else ("user" if i in (0, 3) else "base")
-            s.box(x0, y, 280, 50, t, "", k)
+            k = "focal" if (kind == "focal" and i == 2) else ("user" if i in (0, 3) else "base")
+            s.box(x0, y, W, 50, t, "", k)
             if i < 3:
-                down(s, x0 + 140, y + 50, y + 96)
-    s.text(360, 456, "두 모델은 같은 분할 · 같은 평가 조건에서 비교합니다.", 12, SOFT, "middle")
+                down(s, x0 + W / 2, y + 50, y + 96)
+    s.text(360, 456, "세 모델은 같은 학습 분할로 학습하고 같은 조정 영상으로 비교합니다.", 12, SOFT, "middle")
+    s.text(360, 476, "서비스는 모델 C를 씁니다.", 12, SOFT, "middle")
     s.save("models.svg")
 
 

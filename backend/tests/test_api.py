@@ -40,7 +40,7 @@ def make_client(tmp_path, monkeypatch):
     torch.save(FrameNet(len(CLASSES), pretrained=False).state_dict(), weights)
     monkeypatch.setenv("HONJA_WEIGHTS", str(weights))
     monkeypatch.setenv("HONJA_DATA", str(tmp_path / "data"))
-    monkeypatch.setenv("HONJA_ADMIN_TOKEN", "test-token")
+    monkeypatch.setenv("HONJA_ADMIN_PASSWORD", "test-password")
     monkeypatch.setenv("KAKAO_CLIENT_ID", "kakao-test-id")
     for k in ("KAKAO_CLIENT_SECRET", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
               "HONJA_API_URL", "HONJA_FRONTEND_URL", "HONJA_ORIGINS"):
@@ -98,7 +98,7 @@ def test_flow(client, tmp_path):
     assert sum(b["count"] for b in rep["current"]["behaviors"]) >= 1
 
     assert client.get("/admin/summary").status_code == 401
-    adm = client.get("/admin/summary", headers={"X-Admin-Token": "test-token"}).json()
+    adm = client.get("/admin/summary", headers={"X-Admin-Password": "test-password"}).json()
     assert adm["corrections"] == 1
     assert adm["pairs"][0]["corrected"] == CLASSES[other]
 
@@ -209,3 +209,42 @@ def test_clip_flow(clip_client, tmp_path):
     assert all(len(w["top3"]) == 3 and isinstance(w["hold"], bool) for w in v["windows"])
     rep = clip_client.get("/reports/compare?period=week&end=2026-12-21", headers=auth).json()
     assert rep["current"]["analyzed_sec"] == 6
+
+
+def test_simulated_notice(client, tmp_path):
+    """이름이 '[시뮬레이션]'으로 시작하는 기록이 있는 기간만 리포트에 simulated가 켜진다."""
+    auth = signup(client, "sim@example.com")
+    path = tmp_path / "v.mp4"
+    make_video(path)
+    with open(path, "rb") as f:
+        r = client.post("/videos", files={"file": ("[시뮬레이션] 깨봉이.mp4", f, "video/mp4")},
+                        data={"recorded_on": "2026-12-20"}, headers=auth)
+    assert r.status_code == 202, r.text
+    rep = client.get("/reports/compare?period=week&end=2026-12-21", headers=auth).json()
+    assert rep["current"]["simulated"] is True
+    assert rep["previous"]["simulated"] is False
+
+
+def test_average_compare_delete(client, tmp_path):
+    """평균·날짜 비교·날짜별 요약이 같은 기록을 같게 세고, 삭제하면 결과에서 빠진다."""
+    auth = signup(client, "avg@example.com")
+    make_video(tmp_path / "dog.mp4")
+    vid = upload(client, tmp_path / "dog.mp4", auth, recorded_on="2026-12-20").json()["id"]
+    assert client.get(f"/videos/{vid}", headers=auth).json()["status"] == "done"
+
+    days = client.get("/reports/daily?first=2026-12-19&last=2026-12-21", headers=auth).json()
+    assert [d["analyzed_sec"] for d in days] == [0, 6, 0]
+    avg = client.get("/reports/average?end=2026-12-21", headers=auth).json()
+    assert avg["day30"]["analyzed_sec"] == 6 and avg["day30"]["days"] == 1
+    assert len(avg["series"]) == 30 and len(avg["months"]) == 12
+    assert avg["year"]["analyzed_sec"] == 6
+    day = client.get("/reports/day?day=2026-12-21", headers=auth).json()
+    assert day["day"]["analyzed_sec"] == 0 and day["day30"]["analyzed_sec"] == 6
+    assert day["insights"] == []  # 분석 10분 미만인 날은 특이점을 고르지 않는다
+
+    other = signup(client, "other@example.com")
+    assert client.delete(f"/videos/{vid}", headers=other).status_code == 404  # 남의 기록
+    assert client.delete(f"/videos/{vid}", headers=auth).status_code == 204
+    assert client.get(f"/videos/{vid}", headers=auth).status_code == 404
+    avg = client.get("/reports/average?end=2026-12-21", headers=auth).json()
+    assert avg["day30"]["analyzed_sec"] == 0  # 지운 날의 요약을 다시 계산한다

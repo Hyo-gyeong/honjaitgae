@@ -10,6 +10,7 @@
 - 크롭 전처리: `python src/data/preprocess.py "<원본 폴더>"` (중단되면 같은 명령으로 재개)
 - 학습(`.venv` 사용, 저장소 루트에서): `python -m src.train.train_a` → `python -m src.train.extract_features` → `python -m src.train.train_b --kind gru|mean`
 - 분석 서버: `uvicorn backend.app.main:app --port 8000` (저장소 루트, `.venv`), 테스트 `python -m pytest backend/tests -q`
+- 발표용 시뮬레이션 기록: `python scripts/seed_demo.py --user <users.id>` (지우기 `--remove`)
 - 화면: `cd frontend && npm run dev`, 검사 `npm run lint` · `npm run typecheck` · `npm run build` (Next.js, 주소는 `NEXT_PUBLIC_API_URL`), 배포는 Vercel(Root Directory `frontend`)
 - 의존성: `pip install -r requirements.txt`, torch는 CUDA 버전에 맞춰 별도 설치
 

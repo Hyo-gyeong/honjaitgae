@@ -1,8 +1,9 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AwayEditor } from "@/components/AwayEditor";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { api, clock, minutes, pct, REASONS, type Away, type Video, type Win } from "@/lib/api";
 import { callName, charSrc, loadProfile } from "@/lib/profile";
 import { useBehaviors } from "@/lib/useBehaviors";
@@ -17,6 +18,21 @@ export function VideoView() {
   const [error, setError] = useState("");
   const [focus, setFocus] = useState<number | null>(null);
   const [sel, setSel] = useState<number | null>(null);
+  const router = useRouter();
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      await api(`/videos/${id}`, { method: "DELETE" });
+      router.push("/");
+    } catch (e) {
+      setDeleting(false);
+      setAsking(false);
+      setError((e as Error).message);
+    }
+  };
+  const confirm = <ConfirmDelete open={asking} count={1} busy={deleting} onCancel={() => setAsking(false)} onConfirm={remove} />;
 
   const load = useCallback(() => api<Video>(`/videos/${id}`).then(setVideo).catch((e) => setError(e.message)), [id]);
   useEffect(() => { load(); }, [load]);
@@ -40,7 +56,11 @@ export function VideoView() {
     </div>
   );
   if (video.status === "failed") return (
-    <div className="banner bad" role="alert">분석하지 못했어요. {video.error} 다른 영상으로 다시 올려 주세요.</div>
+    <>
+      <div className="banner bad" role="alert">분석하지 못했어요. {video.error} 다른 영상으로 다시 올려 주세요.</div>
+      <div className="row"><button type="button" className="btn ghost sm" onClick={() => setAsking(true)}>이 기록 삭제</button></div>
+      {confirm}
+    </>
   );
 
   const s = video.summary!;
@@ -55,7 +75,9 @@ export function VideoView() {
           <h1>{video.recorded_on} 기록</h1>
           <p className="muted">{video.filename}, 길이 {clock(video.duration ?? 0)}</p>
         </div>
+        <button type="button" className="btn ghost sm" onClick={() => setAsking(true)}>이 기록 삭제</button>
       </div>
+      {confirm}
 
       <div className="kpis">
         <div className="kpi"><small>분석한 시간</small><b>{minutes(s.analyzed_sec)}</b></div>

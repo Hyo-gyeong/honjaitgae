@@ -25,7 +25,7 @@ UPLOAD_DIR = DATA / "uploads"  # 분석이 끝나면 영상은 지운다
 
 # 화면(Next.js) 주소. Vercel 주소는 쉼표로 이어 붙인다.
 ORIGINS = [o.strip() for o in os.getenv("HONJA_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
-ADMIN_TOKEN = os.getenv("HONJA_ADMIN_TOKEN", "")  # 비어 있으면 관리자 API를 막는다
+ADMIN_PASSWORD = os.getenv("HONJA_ADMIN_PASSWORD", "")  # 관리자 화면 비밀번호. 비어 있으면 관리자 API를 막는다
 
 # 로그인
 SESSION_DAYS = 30
@@ -41,4 +41,5 @@ WINDOW_SEC = 2           # 타임라인 한 칸의 길이
 # 판단 보류 기준. 조정 세트로 임계값을 정하기 전까지 쓰는 임시값이다.
 HOLD_THRESHOLD = float(os.getenv("HONJA_HOLD", "0.4"))
 HIGH_PROB = 0.7          # 이 확률 이상인데 수정되면 모델 오류 후보로 본다
+SIM_PREFIX = "[시뮬레이션]"  # 발표용 가상 기록의 영상 이름 머리말. 리포트에 안내 문구를 띄운다
 MAX_UPLOAD_MB = int(os.getenv("HONJA_MAX_MB", "500"))
