@@ -31,6 +31,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
   const token = getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  headers.set("ngrok-skip-browser-warning", "1");  // 서버를 ngrok 무료 주소로 열었을 때 안내 화면 대신 API 응답을 받는다
   let res: Response;
   try {
     res = await fetch(API_URL + path, { ...init, headers });
