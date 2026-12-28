@@ -53,5 +53,20 @@ class SequenceNet(nn.Module):
         return self.head(self.drop(z))
 
 
+class ClipNet(nn.Module):
+    """모델 C: 5fps 연속 8장을 한 번에 보는 영상 모델(R(2+1)D-18). 입력 (B, 3, 8, 112, 112)"""
+
+    def __init__(self, n_classes, pretrained=True, dropout=0.5):
+        super().__init__()
+        from torchvision.models.video import R2Plus1D_18_Weights, r2plus1d_18
+        self.backbone = r2plus1d_18(weights=R2Plus1D_18_Weights.KINETICS400_V1 if pretrained else None)
+        self.backbone.fc = nn.Identity()
+        self.drop = nn.Dropout(dropout)
+        self.head = nn.Linear(FEATURE_DIM, n_classes)
+
+    def forward(self, x):
+        return self.head(self.drop(self.backbone(x)))
+
+
 def pick_device():
     return torch.device("cuda" if torch.cuda.is_available() else "cpu")
