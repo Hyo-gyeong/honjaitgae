@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { AwayEditor } from "@/components/AwayEditor";
+import { ConfirmDelete } from "@/components/ConfirmDelete";
 import { api, API_URL, clock, type Away, type VideoItem } from "@/lib/api";
 import { callName, charSrc, loadProfile } from "@/lib/profile";
 
 const STATUS = { processing: "분석 중", done: "완료", failed: "실패" };
+const STEP = 7;  // 한 번에 더 보여 줄 날짜 수
 const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 export function HomeView() {
@@ -21,10 +23,42 @@ export function HomeView() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [videos, setVideos] = useState<VideoItem[] | null>(null);
+  const [shown, setShown] = useState(STEP);
+  const [jump, setJump] = useState("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [asking, setAsking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     api<VideoItem[]>("/videos").then(setVideos).catch((e) => setError(e.message));
   }, []);
+
+  // 촬영한 날별로 묶는다(최근 날짜부터). 날짜를 고르면 그날만 보여 준다
+  const groups = new Map<string, VideoItem[]>();
+  for (const v of videos ?? []) groups.set(v.recorded_on, [...(groups.get(v.recorded_on) ?? []), v]);
+  const dates = [...groups.keys()].sort().reverse();
+  const visible = jump ? dates.filter((d) => d === jump) : dates.slice(0, shown);
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const toggleDay = (list: VideoItem[], on: boolean) => setPicked((p) => {
+    const n = new Set(p);
+    for (const v of list) if (v.status !== "processing") { if (on) n.add(v.id); else n.delete(v.id); }
+    return n;
+  });
+
+  const remove = async () => {
+    setDeleting(true);
+    const ids = [...picked];
+    const failed: string[] = [];
+    for (const id of ids) {
+      try { await api(`/videos/${id}`, { method: "DELETE" }); } catch { failed.push(id); }
+    }
+    setVideos((vs) => (vs ?? []).filter((v) => !ids.includes(v.id) || failed.includes(v.id)));
+    setPicked(new Set(failed));
+    setDeleting(false);
+    setAsking(false);
+    setNotice(failed.length ? `${ids.length - failed.length}개를 삭제했고 ${failed.length}개는 삭제하지 못했어요. 분석 중인 영상은 끝난 뒤 다시 시도해 주세요.` : `영상 기록 ${ids.length}개를 삭제했어요.`);
+  };
 
   const pick = (f?: File) => {
     if (!f) return;
@@ -93,25 +127,65 @@ export function HomeView() {
       </div>
 
       <section className="card">
-        <h3>지난 분석</h3>
+        <div className="head">
+          <h3>지난 분석</h3>
+          <div className="row">
+            <label className="field">날짜로 찾기
+              <input className="input" type="date" value={jump} max={today()} onChange={(e) => setJump(e.target.value)} />
+            </label>
+            {jump && <button type="button" className="btn ghost sm" onClick={() => setJump("")}>전체 보기</button>}
+          </div>
+        </div>
+        {notice && <div className="banner info" role="status">{notice}</div>}
+        {picked.size > 0 && (
+          <div className="row pick-bar">
+            <span className="sm">{picked.size}개 선택함</span>
+            <button type="button" className="btn danger sm" onClick={() => setAsking(true)}>선택한 기록 삭제</button>
+            <button type="button" className="btn ghost sm" onClick={() => setPicked(new Set())}>선택 해제</button>
+          </div>
+        )}
         {videos === null ? <p className="muted">불러오는 중이에요.</p> : videos.length === 0 ? (
           <p className="muted">아직 분석한 영상이 없어요. 첫 영상을 올려 보세요.</p>
+        ) : visible.length === 0 ? (
+          <p className="muted">{jump} 에 촬영한 영상이 없어요. 다른 날짜를 고르거나 전체 보기를 누르세요.</p>
         ) : (
-          <table className="t">
-            <thead><tr><th>촬영한 날</th><th>파일</th><th className="num">길이</th><th>상태</th></tr></thead>
-            <tbody>
-              {videos.map((v) => (
-                <tr key={v.id}>
-                  <td>{v.recorded_on}</td>
-                  <td><Link href={`/videos/${v.id}`}>{v.filename}</Link></td>
-                  <td className="num">{v.duration ? clock(v.duration) : "–"}</td>
-                  <td>{STATUS[v.status]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <>
+            {visible.map((d) => {
+              const list = groups.get(d)!;
+              const all = list.filter((v) => v.status !== "processing").every((v) => picked.has(v.id));
+              return (
+                <div key={d} className="day-group">
+                  <label className="day-head">
+                    <input type="checkbox" checked={all} onChange={(e) => toggleDay(list, e.target.checked)} aria-label={`${d} 영상 모두 선택`} />
+                    <h4>{d}</h4><span className="sm muted">{list.length}개</span>
+                  </label>
+                  <table className="t">
+                    <tbody>
+                      {list.map((v) => (
+                        <tr key={v.id}>
+                          <td className="pick">
+                            <input type="checkbox" checked={picked.has(v.id)} disabled={v.status === "processing"} onChange={() => toggle(v.id)}
+                              aria-label={`${v.filename} 선택`} />
+                          </td>
+                          <td><Link href={`/videos/${v.id}`}>{v.filename}</Link></td>
+                          <td className="num">{v.duration ? clock(v.duration) : "–"}</td>
+                          <td>{STATUS[v.status]}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })}
+            {!jump && shown < dates.length && (
+              <button type="button" className="btn ghost" onClick={() => setShown((n) => n + STEP)}>
+                이전 {Math.min(STEP, dates.length - shown)}일 더 보기 ({dates.length - shown}일 남음)
+              </button>
+            )}
+          </>
         )}
       </section>
+      <ConfirmDelete open={asking} count={picked.size} busy={deleting} onCancel={() => setAsking(false)} onConfirm={remove} />
     </>
   );
 }
