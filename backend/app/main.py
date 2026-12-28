@@ -146,6 +146,31 @@ def compare(period: Literal["day", "week", "month"] = "week", end: date | None =
     return reports.compare(x_user, period, end or date.today())
 
 
+@app.get("/reports/daily")
+def report_daily(first: date, last: date, x_user: str = Depends(user_key)):
+    if (last - first).days > 62:
+        raise HTTPException(400, "날짜별 요약은 62일까지 볼 수 있습니다.")
+    return reports.daily(x_user, first, last)
+
+
+@app.get("/reports/average")
+def report_average(end: date | None = None, x_user: str = Depends(user_key)):
+    return reports.average(x_user, end or date.today())
+
+
+@app.get("/reports/day")
+def report_day(day: date | None = None, x_user: str = Depends(user_key)):
+    return reports.day_compare(x_user, day or date.today())
+
+
+@app.delete("/videos/{vid}", status_code=204)
+def delete_video(vid: str, x_user: str = Depends(user_key)):
+    v = need_video(vid, x_user)
+    if v["status"] == "processing":
+        raise HTTPException(409, "분석 중인 영상은 분석이 끝난 뒤 지울 수 있습니다.")
+    db.delete_video(vid)
+
+
 @app.get("/admin/summary")
 def admin(x_admin_password: str = Header("")):
     if not config.ADMIN_PASSWORD:

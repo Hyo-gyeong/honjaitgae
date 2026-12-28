@@ -41,4 +41,5 @@ WINDOW_SEC = 2           # 타임라인 한 칸의 길이
 # 판단 보류 기준. 조정 세트로 임계값을 정하기 전까지 쓰는 임시값이다.
 HOLD_THRESHOLD = float(os.getenv("HONJA_HOLD", "0.4"))
 HIGH_PROB = 0.7          # 이 확률 이상인데 수정되면 모델 오류 후보로 본다
+SIM_PREFIX = "[시뮬레이션]"  # 발표용 가상 기록의 영상 이름 머리말. 리포트에 안내 문구를 띄운다
 MAX_UPLOAD_MB = int(os.getenv("HONJA_MAX_MB", "500"))
