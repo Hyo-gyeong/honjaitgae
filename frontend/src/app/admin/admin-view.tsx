@@ -2,19 +2,48 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { SimNote } from "@/components/ReportTabs";
-import { api, pct } from "@/lib/api";
+import { api, clock, pct } from "@/lib/api";
 import { useBehaviors } from "@/lib/useBehaviors";
 
-type Row = { video_id: string; idx: number; user: string; predicted: number | null; prob: number | null; corrected: number | null; created_at: string };
+// 수정 보고 한 건. id는 보고 번호, user는 보호자 계정 번호(users.id)
+type Report = { id: number; user: string; video_id: string; idx: number; filename: string | null; start: number | null; end: number | null; created_at: string };
+type ModelError = Report & { predicted: number | null; prob: number | null; corrected: number | null };
+type Flip = Report & { history: (number | null)[] };
+type Dense = Omit<Report, "idx" | "start" | "end"> & { recorded_on: string | null; corrected: number; windows: number; ratio: number };
+type UserStat = { user: string; reports: number; windows: number; flips: number; dense: number; flip_rate: number; first: string; last: string };
 type Summary = {
   simulated: boolean;
   corrections: number;
   pairs: { predicted: string; corrected: string; count: number; users: number }[];
-  model_error: Row[];
-  user_error: { flip: { video_id: string; idx: number; history: (number | null)[] }[]; dense_videos: { video_id: string; corrected: number; windows: number }[] };
+  model_error: ModelError[];
+  user_error: {
+    summary: { reporters: number; flagged_users: number; flip_users: number; dense_users: number; first: string | null; last: string | null };
+    by_user: UserStat[];
+    flip: Flip[];
+    dense_videos: Dense[];
+  };
 };
 
 const KEY = "honja-admin-password";
+const PAGE = 20;
+const day = (s: string | null) => (s ? s.slice(0, 10) : "–");
+const span = (r: { start: number | null; end: number | null }) => (r.start == null || r.end == null ? "–" : `${clock(r.start)}~${clock(r.end)}`);
+const video = (f: string | null) => f ?? "삭제된 영상";
+
+// 20건씩 나눠 보여 주는 쪽 이동 버튼. 목록이 바뀌면 부모가 key로 다시 만든다
+function usePage<T>(rows: T[]) {
+  const [page, setPage] = useState(0);
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE));
+  const cur = Math.min(page, pages - 1);
+  const nav = rows.length <= PAGE ? null : (
+    <div className="pager">
+      <button type="button" className="btn ghost sm" disabled={cur === 0} onClick={() => setPage(cur - 1)}>이전</button>
+      <span className="sm muted">{cur + 1} / {pages}쪽 · 전체 {rows.length}건</span>
+      <button type="button" className="btn ghost sm" disabled={cur >= pages - 1} onClick={() => setPage(cur + 1)}>다음</button>
+    </div>
+  );
+  return { rows: rows.slice(cur * PAGE, (cur + 1) * PAGE), nav };
+}
 
 export function AdminView() {
   const names = useBehaviors();
@@ -42,6 +71,7 @@ export function AdminView() {
     </form>
   );
 
+  const ue = data.user_error;
   return (
     <>
       <div className="head">
@@ -53,48 +83,98 @@ export function AdminView() {
       </div>
       <div className="kpis">
         <div className="kpi"><small>수정 보고</small><b>{data.corrections}건</b></div>
+        <div className="kpi"><small>보고한 보호자</small><b>{ue.summary.reporters}명</b></div>
         <div className="kpi"><small>모델 오류 후보</small><b>{data.model_error.length}건</b></div>
-        <div className="kpi"><small>번복된 수정</small><b>{data.user_error.flip.length}건</b></div>
-        <div className="kpi"><small>수정이 몰린 영상</small><b>{data.user_error.dense_videos.length}개</b></div>
+        <div className="kpi"><small>입력 오류 후보 보호자</small><b>{ue.summary.flagged_users}명</b></div>
       </div>
       <section className="card">
         <h3>AI 판정 → 보호자 수정</h3>
         <p className="sm muted">여러 보호자가 같은 방향으로 고친 행동 쌍은 모델이 헷갈리는 행동일 가능성이 커요.</p>
         {data.pairs.length === 0 ? <p className="muted">아직 수정 보고가 없어요.</p> : (
-          <table className="t">
+          <div className="scroll-x"><table className="t">
             <thead><tr><th>AI 판정</th><th>보호자 수정</th><th className="num">건수</th><th className="num">보호자 수</th></tr></thead>
             <tbody>{data.pairs.map((p) => (
               <tr key={p.predicted + p.corrected}><td>{name(p.predicted)}</td><td>{name(p.corrected)}</td><td className="num">{p.count}</td><td className="num">{p.users}</td></tr>
             ))}</tbody>
-          </table>
+          </table></div>
         )}
       </section>
-      <div className="grid2">
-        <section className="card">
-          <h3>모델 오류 후보</h3>
-          <p className="sm muted">AI가 70% 이상 확신했는데 고쳐진 구간이에요.</p>
-          {data.model_error.length === 0 ? <p className="muted">없어요.</p> : (
-            <table className="t"><tbody>{data.model_error.map((r) => (
-              <tr key={r.video_id + r.idx}><td>{name(r.predicted)} {pct(r.prob)}</td><td>{name(r.corrected)}</td><td className="sm muted">{r.created_at.slice(0, 10)}</td></tr>
-            ))}</tbody></table>
-          )}
-        </section>
-        <section className="card">
-          <h3>사용자 입력 오류 후보</h3>
-          <p className="sm muted">같은 구간을 다르게 여러 번 고쳤거나, 한 영상의 절반 이상을 고친 경우예요.</p>
-          {data.user_error.flip.length + data.user_error.dense_videos.length === 0 ? <p className="muted">없어요.</p> : (
-            <table className="t"><tbody>
-              {data.user_error.flip.map((f) => (
-                <tr key={f.video_id + f.idx}><td>번복</td><td>{f.history.map(name).join(" → ")}</td></tr>
-              ))}
-              {data.user_error.dense_videos.map((d) => (
-                <tr key={d.video_id}><td>수정 집중</td><td>{d.corrected} / {d.windows}칸</td></tr>
-              ))}
-            </tbody></table>
-          )}
-        </section>
-      </div>
+      <ModelErrors key={`m${data.model_error.length}`} rows={data.model_error} name={name} />
+      <UserErrors key={`u${ue.flip.length}-${ue.dense_videos.length}`} ue={ue} name={name} />
       <SimNote show={data.simulated} />
     </>
+  );
+}
+
+type Namer = (code: string | number | null) => string | number;
+
+function ModelErrors({ rows, name }: { rows: ModelError[]; name: Namer }) {
+  const { rows: shown, nav } = usePage(rows);
+  return (
+    <section className="card">
+      <h3>모델 오류 후보</h3>
+      <p className="sm muted">AI가 70% 이상 확신했는데 보호자가 다른 행동으로 고친 구간이에요. 최근 보고부터 보여요.</p>
+      {rows.length === 0 ? <p className="muted">없어요.</p> : (
+        <>
+          <div className="scroll-x"><table className="t">
+            <thead><tr><th className="num">번호</th><th className="num">사용자 ID</th><th>영상</th><th className="num">구간</th><th>AI 판정</th><th className="num">확률</th><th>보호자 수정</th><th className="num">보고일</th></tr></thead>
+            <tbody>{shown.map((r) => (
+              <tr key={r.id}>
+                <td className="num">{r.id}</td><td className="num">{r.user}</td><td className="sm">{video(r.filename)}</td><td className="num">{span(r)}</td>
+                <td>{name(r.predicted)}</td><td className="num">{pct(r.prob)}</td><td>{name(r.corrected)}</td><td className="num">{day(r.created_at)}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+          {nav}
+        </>
+      )}
+    </section>
+  );
+}
+
+function UserErrors({ ue, name }: { ue: Summary["user_error"]; name: Namer }) {
+  const s = ue.summary;
+  // 번복과 수정 집중을 한 목록으로 합쳐 최근 보고부터 보여 준다
+  const detail = [
+    ...ue.flip.map((f) => ({ kind: "번복", id: f.id, user: f.user, file: f.filename, at: span(f), what: f.history.map(name).join(" → "), date: f.created_at })),
+    ...ue.dense_videos.map((d) => ({ kind: "수정 집중", id: d.id, user: d.user, file: d.filename, at: "영상 전체", what: `${d.windows}칸 중 ${d.corrected}칸 수정 (${pct(d.ratio)})`, date: d.created_at })),
+  ].sort((a, b) => (a.date === b.date ? b.id - a.id : a.date < b.date ? 1 : -1));
+  const { rows: shown, nav } = usePage(detail);
+  return (
+    <section className="card">
+      <h3>사용자 입력 오류 후보</h3>
+      <p className="sm muted">같은 구간을 여러 번 다르게 고쳤으면 &lsquo;번복&rsquo;, 한 영상의 절반 이상을 고쳤으면 &lsquo;수정 집중&rsquo;으로 봐요. 이런 보고는 학습 자료로 쓰기 전에 확인이 필요해요.</p>
+      <div className="kpis">
+        <div className="kpi"><small>해당 보호자</small><b>{s.flagged_users} / {s.reporters}명</b></div>
+        <div className="kpi"><small>번복 구간</small><b>{ue.flip.length}건</b><small>보호자 {s.flip_users}명</small></div>
+        <div className="kpi"><small>수정 집중 영상</small><b>{ue.dense_videos.length}개</b><small>보호자 {s.dense_users}명</small></div>
+        <div className="kpi"><small>보고 기간</small><b className="kpi-text">{day(s.first)} ~ {day(s.last)}</b></div>
+      </div>
+      {ue.by_user.length === 0 ? <p className="muted">없어요.</p> : (
+        <>
+          <h4>보호자별 지표</h4>
+          <div className="scroll-x"><table className="t">
+            <thead><tr><th className="num">사용자 ID</th><th className="num">보고 기간</th><th className="num">수정 보고</th><th className="num">고친 구간</th><th className="num">번복 구간</th><th className="num">번복 비율</th><th className="num">수정 집중 영상</th></tr></thead>
+            <tbody>{ue.by_user.map((u) => (
+              <tr key={u.user}>
+                <td className="num">{u.user}</td><td className="num">{day(u.first)} ~ {day(u.last)}</td><td className="num">{u.reports}건</td><td className="num">{u.windows}칸</td>
+                <td className="num">{u.flips}건</td><td className="num">{pct(u.flip_rate)}</td><td className="num">{u.dense}개</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+          <h4>보고 내역</h4>
+          <div className="scroll-x"><table className="t">
+            <thead><tr><th>유형</th><th className="num">번호</th><th className="num">사용자 ID</th><th>영상</th><th className="num">구간</th><th>내용</th><th className="num">보고일</th></tr></thead>
+            <tbody>{shown.map((r) => (
+              <tr key={r.kind + r.id}>
+                <td>{r.kind}</td><td className="num">{r.id}</td><td className="num">{r.user}</td><td className="sm">{video(r.file)}</td>
+                <td className="num">{r.at}</td><td>{r.what}</td><td className="num">{day(r.date)}</td>
+              </tr>
+            ))}</tbody>
+          </table></div>
+          {nav}
+        </>
+      )}
+    </section>
   );
 }
