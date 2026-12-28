@@ -1,8 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, clearToken, type Me } from "@/lib/api";
+import { api, type Me } from "@/lib/api";
 import { applyTheme, BREEDS, callName, charSrc, DEFAULT, loadProfile, saveProfile, type Profile, type Theme } from "@/lib/profile";
 
 export function SettingsView() {
@@ -60,7 +59,6 @@ export function SettingsView() {
 const PROVIDER: Record<Me["provider"], string> = { local: "이메일", kakao: "카카오", naver: "네이버", google: "Google" };
 
 function Account() {
-  const router = useRouter();
   const [me, setMe] = useState<Me | null>(null);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -69,12 +67,6 @@ function Account() {
   useEffect(() => {
     api<Me>("/auth/me").then(setMe).catch(() => setMe(null));
   }, []);
-
-  const logout = async () => {
-    await api("/auth/logout", { method: "POST" }).catch(() => null);
-    clearToken();
-    router.replace("/login");
-  };
 
   const change = async (e: FormEvent) => {
     e.preventDefault();
@@ -92,10 +84,7 @@ function Account() {
 
   return (
     <section className="card">
-      <div className="head">
-        <h3>계정</h3>
-        <button type="button" className="btn ghost sm" onClick={logout}>로그아웃</button>
-      </div>
+      <h3>계정</h3>
       {me && <p>{PROVIDER[me.provider]} 계정{me.email ? ` · ${me.email}` : ""}</p>}
       {me?.provider === "local" && (
         <form className="row" onSubmit={change} style={{ alignItems: "flex-end" }}>

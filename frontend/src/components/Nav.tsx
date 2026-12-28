@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ADMIN_EVENT, api, clearAdminToken, getAdminToken } from "@/lib/api";
+import { ADMIN_EVENT, api, clearAdminToken, clearToken, getAdminToken } from "@/lib/api";
 import { applyTheme, charSrc } from "@/lib/profile";
 
 const LINKS = [
@@ -29,9 +29,11 @@ export function Nav() {
   const path = usePathname();
   const router = useRouter();
   const admin = useIsAdmin();
+  // 관리자는 관리자 세션을, 보호자는 보호자 세션을 끝낸다
   const logout = async () => {
-    await api("/admin/logout", { method: "POST" }).catch(() => null);
-    clearAdminToken();
+    await api(admin ? "/admin/logout" : "/auth/logout", { method: "POST" }).catch(() => null);
+    if (admin) clearAdminToken();
+    else clearToken();
     router.replace("/login");
   };
   const active = (href: string) => (href === "/" ? path === "/" || path.startsWith("/videos") : path.startsWith(href));
@@ -47,7 +49,7 @@ export function Nav() {
           {l.label}
         </Link>
       ))}
-      {admin && <button type="button" className="nav" onClick={logout}>로그아웃</button>}
+      {!path.startsWith("/login") && <button type="button" className="nav" onClick={logout}>로그아웃</button>}
       <div className="foot">
         <ThemeToggle />
       </div>
