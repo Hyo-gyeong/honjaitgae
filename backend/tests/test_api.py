@@ -40,7 +40,7 @@ def make_client(tmp_path, monkeypatch):
     torch.save(FrameNet(len(CLASSES), pretrained=False).state_dict(), weights)
     monkeypatch.setenv("HONJA_WEIGHTS", str(weights))
     monkeypatch.setenv("HONJA_DATA", str(tmp_path / "data"))
-    monkeypatch.setenv("HONJA_ADMIN_TOKEN", "test-token")
+    monkeypatch.setenv("HONJA_ADMIN_PASSWORD", "test-password")
     monkeypatch.setenv("KAKAO_CLIENT_ID", "kakao-test-id")
     for k in ("KAKAO_CLIENT_SECRET", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
               "HONJA_API_URL", "HONJA_FRONTEND_URL", "HONJA_ORIGINS"):
@@ -98,7 +98,7 @@ def test_flow(client, tmp_path):
     assert sum(b["count"] for b in rep["current"]["behaviors"]) >= 1
 
     assert client.get("/admin/summary").status_code == 401
-    adm = client.get("/admin/summary", headers={"X-Admin-Token": "test-token"}).json()
+    adm = client.get("/admin/summary", headers={"X-Admin-Password": "test-password"}).json()
     assert adm["corrections"] == 1
     assert adm["pairs"][0]["corrected"] == CLASSES[other]
 
