@@ -173,7 +173,11 @@ def correct(vid, idx, user, label):
 
 def corrections():
     with conn() as c:
-        return [dict(r) for r in c.execute("SELECT * FROM corrections ORDER BY id").fetchall()]
+        # 관리자 화면에 어떤 영상의 몇 초 구간인지 보이도록 영상 이름·촬영일과 구간 시각을 붙인다
+        return [dict(r) for r in c.execute(
+            "SELECT k.*, v.filename, v.recorded_on, w.start, w.end FROM corrections k "
+            "LEFT JOIN videos v ON v.id = k.video_id "
+            "LEFT JOIN windows w ON w.video_id = k.video_id AND w.idx = k.idx ORDER BY k.id").fetchall()]
 
 
 def window_counts():
