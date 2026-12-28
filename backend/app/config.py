@@ -25,6 +25,7 @@ UPLOAD_DIR = DATA / "uploads"  # 분석이 끝나면 영상은 지운다
 
 # 화면(Next.js) 주소. Vercel 주소는 쉼표로 이어 붙인다.
 ORIGINS = [o.strip() for o in os.getenv("HONJA_ORIGINS", "http://localhost:3000").split(",") if o.strip()]
+ADMIN_USER = os.getenv("HONJA_ADMIN_USER", "admin")  # 관리자 로그인 아이디
 ADMIN_PASSWORD = os.getenv("HONJA_ADMIN_PASSWORD", "")  # 관리자 화면 비밀번호. 비어 있으면 관리자 API를 막는다
 
 # 로그인
