@@ -4,8 +4,11 @@
 화면(Vercel)은 브라우저에서 이 API를 직접 부른다. 영상이 Vercel을 거치지 않으므로
 Vercel 함수의 요청 크기 제한(4.5MB)에 걸리지 않는다.
 """
+import hashlib
 import hmac
 import json
+import secrets
+import time
 import uuid
 from contextlib import asynccontextmanager
 from datetime import date
@@ -171,10 +174,46 @@ def delete_video(vid: str, x_user: str = Depends(user_key)):
     db.delete_video(vid)
 
 
-@app.get("/admin/summary")
-def admin(x_admin_password: str = Header("")):
+class AdminLogin(BaseModel):
+    username: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
+# 관리자 세션: 토큰 해시 → 만료 시각. 서버를 다시 켜면 모두 사라져 다시 로그인한다
+ADMIN_SESSIONS: dict[str, float] = {}
+ADMIN_TTL = 12 * 3600
+
+
+@app.post("/admin/login")
+def admin_login(body: AdminLogin):
     if not config.ADMIN_PASSWORD:
         raise HTTPException(503, "관리자 비밀번호(HONJA_ADMIN_PASSWORD)가 설정되지 않았습니다.")
-    if not hmac.compare_digest(x_admin_password.encode(), config.ADMIN_PASSWORD.encode()):
-        raise HTTPException(401, "관리자 비밀번호가 올바르지 않습니다.")
-    return reports.admin_summary()
+    ok_user = hmac.compare_digest(body.username.encode(), config.ADMIN_USER.encode())
+    ok_pw = hmac.compare_digest(body.password.encode(), config.ADMIN_PASSWORD.encode())
+    if not (ok_user and ok_pw):
+        raise HTTPException(401, "관리자 아이디 또는 비밀번호가 올바르지 않습니다.")
+    token = secrets.token_urlsafe(32)
+    now = time.time()
+    for k in [k for k, exp in ADMIN_SESSIONS.items() if exp < now]:
+        del ADMIN_SESSIONS[k]
+    ADMIN_SESSIONS[hashlib.sha256(token.encode()).hexdigest()] = now + ADMIN_TTL
+    return {"token": token}
+
+
+def admin_key(x_admin_token: str = Header("")):
+    """관리자 세션 토큰을 확인한다. 없거나 만료됐으면 401."""
+    exp = ADMIN_SESSIONS.get(hashlib.sha256(x_admin_token.encode()).hexdigest())
+    if not x_admin_token or exp is None or exp < time.time():
+        raise HTTPException(401, "관리자 로그인이 필요합니다. 로그인 화면의 관리자 로그인으로 들어오세요.")
+    return x_admin_token
+
+
+@app.post("/admin/logout", status_code=204)
+def admin_logout(token: str = Depends(admin_key)):
+    ADMIN_SESSIONS.pop(hashlib.sha256(token.encode()).hexdigest(), None)
+
+
+@app.get("/admin/summary")
+def admin(q: str = "", user: str = "", start: date | None = None, end: date | None = None, _: str = Depends(admin_key)):
+    """검색: q는 보고 번호·사용자 ID·영상·날짜·행동 이름 중 어디든(띄어 쓴 낱말은 모두 포함), user는 사용자 ID, start·end는 보고일(한국 시간)."""
+    return reports.admin_summary(q[:100], user[:20], start.isoformat() if start else "", end.isoformat() if end else "")

@@ -34,10 +34,20 @@ export const getToken = () => localStorage.getItem(TOKEN);
 export const setToken = (t: string) => localStorage.setItem(TOKEN, t);
 export const clearToken = () => localStorage.removeItem(TOKEN);
 
+// 관리자 로그인 토큰. 탭을 닫으면 사라지도록 sessionStorage에 둔다. 바뀌면 메뉴가 다시 그려지게 알린다.
+const ADMIN = "honja-admin-token";
+export const ADMIN_EVENT = "honja-admin";
+export const getAdminToken = () => sessionStorage.getItem(ADMIN);
+export const setAdminToken = (t: string) => { sessionStorage.setItem(ADMIN, t); dispatchEvent(new Event(ADMIN_EVENT)); };
+export const clearAdminToken = () => { sessionStorage.removeItem(ADMIN); dispatchEvent(new Event(ADMIN_EVENT)); };
+
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
-  const token = getToken();
+  const admin = path.startsWith("/admin/");
+  const token = admin ? null : getToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);
+  const adminToken = admin ? getAdminToken() : null;
+  if (adminToken) headers.set("X-Admin-Token", adminToken);
   headers.set("ngrok-skip-browser-warning", "1");  // 서버를 ngrok 무료 주소로 열었을 때 안내 화면 대신 API 응답을 받는다
   let res: Response;
   try {
@@ -45,7 +55,11 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch {
     throw new Error(`분석 서버(${API_URL})에 연결할 수 없습니다. 서버를 켠 뒤 다시 시도하세요.`);
   }
-  if (res.status === 401 && !path.startsWith("/auth/")) {
+  if (res.status === 401 && admin) {
+    clearAdminToken(); // 관리자 세션이 만료됐거나 서버를 다시 켰다. 로그인 실패는 화면에서 문구로 보여 준다
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    if (path !== "/admin/login") location.assign("/login?admin=1");
+  } else if (res.status === 401 && !path.startsWith("/auth/")) {
     clearToken(); // 만료되었거나 로그아웃된 토큰
     // 컴포넌트 밖이라 router를 쓸 수 없고, 화면 상태도 비워야 하므로 페이지를 새로 연다
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination

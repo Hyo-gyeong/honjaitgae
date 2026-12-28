@@ -107,6 +107,11 @@ table.t td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align:
 table.t th.num, table.t td.num { text-align: center; white-space: nowrap; }
 .scroll-x { overflow-x: auto; }
 .pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
+.search { flex-direction: row; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
+.search .field { flex: 1 1 140px; min-width: 0; }
+.search .field.grow { flex: 3 1 260px; }
+.search-actions { display: flex; gap: 8px; }
+.search-note { flex-basis: 100%; margin: 0; }
 .card h4 { margin: 14px 0 4px; font-family: var(--font-title); font-weight: 400; font-size: 16px; }
 .kpi b.kpi-text { font-size: 17px; line-height: 1.6; }
 .up { color: var(--danger); } .down { color: var(--mint-ink); }
@@ -125,6 +130,8 @@ table.t th.num, table.t td.num { text-align: center; white-space: nowrap; }
 .login .seg { align-self: stretch; }
 .login .seg button { flex: 1; }
 .login-form { display: flex; flex-direction: column; gap: 12px; }
+.admin-entry { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.side button.nav { background: none; border: 0; font-family: inherit; text-align: left; cursor: pointer; }
 .social { display: flex; flex-direction: column; gap: 8px; text-align: center; border-top: 1px solid var(--line); padding-top: 14px; }
 /* 각 제공자의 로그인 버튼 색상 가이드 */
 .btn.social-kakao { background: #FEE500; color: rgba(0, 0, 0, .85); }

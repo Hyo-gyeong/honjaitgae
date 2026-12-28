@@ -41,6 +41,7 @@ def make_client(tmp_path, monkeypatch):
     monkeypatch.setenv("HONJA_WEIGHTS", str(weights))
     monkeypatch.setenv("HONJA_DATA", str(tmp_path / "data"))
     monkeypatch.setenv("HONJA_ADMIN_PASSWORD", "test-password")
+    monkeypatch.setenv("HONJA_ADMIN_USER", "admin")
     monkeypatch.setenv("KAKAO_CLIENT_ID", "kakao-test-id")
     for k in ("KAKAO_CLIENT_SECRET", "NAVER_CLIENT_ID", "NAVER_CLIENT_SECRET", "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET",
               "HONJA_API_URL", "HONJA_FRONTEND_URL", "HONJA_ORIGINS"):
@@ -98,10 +99,21 @@ def test_flow(client, tmp_path):
     assert sum(b["count"] for b in rep["current"]["behaviors"]) >= 1
 
     assert client.get("/admin/summary").status_code == 401
-    adm = client.get("/admin/summary", headers={"X-Admin-Password": "test-password"}).json()
+    assert client.post("/admin/login", json={"username": "admin", "password": "wrong"}).status_code == 401
+    assert client.post("/admin/login", json={"username": "other", "password": "test-password"}).status_code == 401
+    admin_token = client.post("/admin/login", json={"username": "admin", "password": "test-password"}).json()["token"]
+    admin_h = {"X-Admin-Token": admin_token}
+    assert client.get("/admin/summary", headers=u1).status_code == 401  # 보호자 토큰으로는 열리지 않는다
+    adm = client.get("/admin/summary", headers=admin_h).json()
     assert adm["corrections"] == 1
     assert adm["pairs"][0]["corrected"] == CLASSES[other]
     assert adm["user_error"]["summary"]["reporters"] == 1
+    assert adm["user_error"]["dense_videos"] == []  # 분석 칸이 10칸 미만인 짧은 영상은 '영상 대부분 수정'으로 보지 않는다
+    assert client.get("/admin/summary?q=없는영상이름", headers=admin_h).json()["corrections"] == 0
+    assert client.get(f"/admin/summary?user={adm['model_error'][0]['user'] if adm['model_error'] else 'x'}&start=2000-01-01", headers=admin_h).status_code == 200
+    assert client.get("/admin/summary?start=2999-01-01", headers=admin_h).json()["corrections"] == 0
+    assert client.post("/admin/logout", headers=admin_h).status_code == 204
+    assert client.get("/admin/summary", headers=admin_h).status_code == 401
 
     r = client.put(f"/videos/{vid}/away", json=[], headers=u1).json()
     assert r["windows"][0]["kind"] == "analyze"
