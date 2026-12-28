@@ -75,13 +75,31 @@ def compare(user, kind, end: date):
 
 
 KST = timezone(timedelta(hours=9))
+DENSE_MIN = 10  # 분석 칸이 10칸(20초) 이상인 영상만 '영상 대부분 수정'으로 본다. 짧은 영상은 한두 칸만 고쳐도 비율이 튄다
 
 
-def admin_summary():
-    """모델 오류 후보와 사용자 입력 오류 후보를 나눠 집계한다."""
+def _label(i):
+    return "판단 보류" if i is None else f"{NAMES.get(CLASSES[i], CLASSES[i])} {CLASSES[i]}"
+
+
+def _match(r, q, user, start, end):
+    """검색 조건에 맞는 보고인지. 검색어는 보고 번호·사용자 ID·영상 이름·촬영일·보고일·행동 이름·코드 어디에 있어도 된다."""
+    day = r["created_at"][:10]
+    if (user and r["user"] != user) or (start and day < start) or (end and day > end):
+        return False
+    if not q:
+        return True
+    hay = " ".join([str(r["id"]), r["user"], r["filename"] or "", r["recorded_on"] or "", day,
+                    _label(r["predicted"]), _label(r["corrected"])]).lower()
+    return all(w in hay for w in q.lower().split())
+
+
+def admin_summary(q="", user="", start="", end=""):
+    """모델 오류 후보와 사용자 입력 오류 후보를 나눠 집계한다. 검색 조건이 있으면 맞는 보고만으로 다시 집계한다."""
     rows = db.corrections()
     for r in rows:  # 보고 시각을 한국 시간으로 맞춰 날짜 표시와 최근순 정렬이 어긋나지 않게 한다
         r["created_at"] = datetime.fromisoformat(r["created_at"]).astimezone(KST).isoformat(timespec="seconds")
+    rows = [r for r in rows if _match(r, q.strip(), user.strip(), start, end)]
     last = {}
     by_window = defaultdict(list)
     for r in rows:
@@ -107,7 +125,7 @@ def admin_summary():
                    for k, h in by_window.items() if len(set(h)) > 1), key=newest, reverse=True)
     dense = []
     for v, n in per_video.items():
-        if total.get(v) and n / total[v] >= 0.5:
+        if total.get(v, 0) >= DENSE_MIN and n / total[v] >= 0.5:
             r = max((x for k, x in last.items() if k[0] == v), key=newest)
             dense.append({"id": r["id"], "user": r["user"], "video_id": v, "filename": r["filename"],
                           "recorded_on": r["recorded_on"], "corrected": n, "windows": total[v],
