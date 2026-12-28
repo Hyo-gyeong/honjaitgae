@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { api, API_URL, setToken } from "@/lib/api";
+import { api, API_URL, setAdminToken, setToken } from "@/lib/api";
 import { charSrc } from "@/lib/profile";
 
 const SOCIAL: Record<string, string> = { kakao: "카카오 로그인", naver: "네이버 로그인", google: "Google 계정으로 로그인" };
@@ -15,6 +15,9 @@ export function LoginView() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [providers, setProviders] = useState<string[]>([]);
+  // 관리자 로그인은 보호자 로그인과 따로 둔다. 관리자 세션이 끝나면 ?admin=1로 이 화면이 바로 열린다
+  const [admin, setAdmin] = useState(() => new URLSearchParams(location.search).has("admin"));
+  const [username, setUsername] = useState("");
 
   useEffect(() => {
     api<string[]>("/auth/providers").then(setProviders).catch(() => setProviders([]));
@@ -35,6 +38,48 @@ export function LoginView() {
       setBusy(false);
     }
   };
+
+  const adminSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<{ token: string }>("/admin/login", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }),
+      });
+      setAdminToken(r.token);
+      router.replace("/admin");
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+  const switchTo = (next: boolean) => { setAdmin(next); setError(""); setPassword(""); };
+
+  if (admin) return (
+    <div className="login">
+      <section className="card">
+        <div className="login-head">
+          <img className="light-only" src={charSrc("shiba", "smile")} width={84} height={84} alt="" />
+          <img className="dark-only" src={charSrc("shiba", "smile", true)} width={84} height={84} alt="" />
+          <h1>관리자 로그인</h1>
+          <p className="muted">보호자들의 수정 보고 집계를 보는 관리자 전용 로그인이에요.</p>
+        </div>
+        <form className="login-form" onSubmit={adminSubmit}>
+          <label className="field">아이디
+            <input className="input" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
+          </label>
+          <label className="field">비밀번호
+            <input className="input" type="password" autoComplete="current-password" required value={password}
+              onChange={(e) => setPassword(e.target.value)} />
+          </label>
+          {error && <p className="banner bad" role="alert">{error}</p>}
+          <button className="btn" disabled={busy}>관리자로 로그인</button>
+        </form>
+        <button type="button" className="btn ghost sm" onClick={() => switchTo(false)}>보호자 로그인으로 돌아가기</button>
+      </section>
+    </div>
+  );
 
   return (
     <div className="login">
@@ -70,6 +115,10 @@ export function LoginView() {
             ))}
           </div>
         )}
+        <div className="admin-entry">
+          <span className="sm muted">서비스 관리자인가요?</span>
+          <button type="button" className="btn ghost sm" onClick={() => switchTo(true)}>관리자 로그인</button>
+        </div>
       </section>
     </div>
   );
