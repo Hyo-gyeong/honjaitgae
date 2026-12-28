@@ -4,6 +4,7 @@
 화면(Vercel)은 브라우저에서 이 API를 직접 부른다. 영상이 Vercel을 거치지 않으므로
 Vercel 함수의 요청 크기 제한(4.5MB)에 걸리지 않는다.
 """
+import hmac
 import json
 import uuid
 from contextlib import asynccontextmanager
@@ -146,9 +147,9 @@ def compare(period: Literal["day", "week", "month"] = "week", end: date | None =
 
 
 @app.get("/admin/summary")
-def admin(x_admin_token: str = Header("")):
-    if not config.ADMIN_TOKEN:
-        raise HTTPException(503, "관리자 토큰(HONJA_ADMIN_TOKEN)이 설정되지 않았습니다.")
-    if x_admin_token != config.ADMIN_TOKEN:
-        raise HTTPException(401, "관리자 토큰이 올바르지 않습니다.")
+def admin(x_admin_password: str = Header("")):
+    if not config.ADMIN_PASSWORD:
+        raise HTTPException(503, "관리자 비밀번호(HONJA_ADMIN_PASSWORD)가 설정되지 않았습니다.")
+    if not hmac.compare_digest(x_admin_password.encode(), config.ADMIN_PASSWORD.encode()):
+        raise HTTPException(401, "관리자 비밀번호가 올바르지 않습니다.")
     return reports.admin_summary()
