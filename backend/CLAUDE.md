@@ -3,7 +3,7 @@
 공통 규칙은 루트 `CLAUDE.md`를 따른다. 이 파일은 `backend/` 작업에만 적용한다.
 
 ## 구조
-- `app/main.py` API, `app/auth.py` 로그인(자체·카카오·네이버·구글 OAuth), `app/db.py` SQLite, `app/inference.py` 5fps 추론, `app/detector.py` 반려견 검출(YOLO11n ONNX), `app/reports.py` 리포트·관리자 집계, `app/config.py` 환경 변수.
+- `app/main.py` API, `app/auth.py` 로그인(자체·카카오·네이버·구글 OAuth), `app/db.py` SQLite, `app/inference.py` 5fps 추론(기본 통합 크롭 R(2+1)D-18, `HONJA_MODEL=areg`이면 a_reg), `app/detector.py` 반려견 검출(YOLO11n ONNX, dog만·0.10), `app/reports.py` 리포트·관리자 집계, `app/config.py` 환경 변수.
 - 발표 환경: 발표 PC의 `localhost:8000`, DB는 `backend/data/honja.db`(SQLite). 외부 호스팅으로 옮기지 않는다.
 
 ## 보안 규칙
