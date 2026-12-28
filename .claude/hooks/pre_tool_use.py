@@ -23,7 +23,6 @@ ASK = [
     (r"\bgit\s+(add|commit|push|merge|rebase|reset|init|remote|tag|cherry-pick|revert|stash\s+drop)\b",
      "Git 변경·전송은 사용자 승인이 필요합니다."),
     (r"\bgh\s+(pr\s+(create|merge)|repo\s+(create|edit|delete)|release|secret)\b", "GitHub 변경은 승인이 필요합니다."),
-    (r"\b(ssh|scp|sftp|rsync)\b", "SSH·SCP(GPU 서버) 작업은 승인이 필요합니다."),
     (r"\b(src[./]train|train_a|train_b|extract_features|preprocess\.py|make_split\.py)\b",
      "학습·전처리·분할 실행은 승인이 필요합니다."),
     (r"\b(vercel|netlify)\b", "배포·외부 서비스 연결은 승인이 필요합니다."),
@@ -34,6 +33,18 @@ ASK = [
 
 # 비밀 파일: .env, .env.local 등(.env.example 제외), 키·인증서, SSH 폴더
 SECRET = re.compile(r"(^|[/\\\s\"'=])(\.env(\.(?!example\b)[\w.-]+)?|[\w.-]+\.(key|pem)|\.ssh[/\\][^\s\"']*)(?=$|[\s\"';|&)])")
+# 순수 조회 명령: 구간마다 이 명령으로 시작하고, 쓰기 리디렉션·명령 치환이 없으면 ASK를 건너뛴다(DENY·비밀 파일 검사는 유지)
+READ_ONLY = re.compile(r"^\s*(cd|cat|head|tail|grep|rg|ls|wc|du|df|stat|nl|sort|uniq|cut|pwd|echo|"
+                       r"sed\s+-n|git\s+(status|diff|log|show)|find(?![^|;&]*\s-(exec|execdir|ok|okdir|delete|fprint\w*)\b))(\s|$)")
+
+
+def read_only(cmd):
+    if re.search(r">|\$\(|`|<\(|\bsed\b[^|;&]*\s-\S*i", cmd):
+        return False
+    parts = [p for p in re.split(r"\|\|?|&&|;|\n", cmd) if p.strip()]
+    return all(READ_ONLY.match(p) for p in parts)
+
+
 PROTECTED_DIRS = re.compile(r"(^|[/\\])(data|models|outputs)[/\\]")
 RAW_DATA = re.compile(r"반려동물 구분을 위한 동물 영상")
 
@@ -54,6 +65,8 @@ def main():
                 decide("deny", why)
         if SECRET.search(cmd):
             decide("deny", "비밀 파일(.env, 키)은 명령으로 읽거나 바꾸지 않습니다. .env.example을 쓰세요.")
+        if read_only(cmd):
+            return
         for pat, why in ASK:
             if re.search(pat, cmd, re.I):
                 decide("ask", why)
