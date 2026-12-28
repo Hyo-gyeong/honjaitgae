@@ -12,15 +12,15 @@ type Summary = {
   user_error: { flip: { video_id: string; idx: number; history: (number | null)[] }[]; dense_videos: { video_id: string; corrected: number; windows: number }[] };
 };
 
-const KEY = "honja-admin-token";
+const KEY = "honja-admin-password";
 
 export function AdminView() {
   const names = useBehaviors();
-  const [token, setToken] = useState(() => sessionStorage.getItem(KEY) ?? "");
+  const [password, setPassword] = useState(() => sessionStorage.getItem(KEY) ?? "");
   const [data, setData] = useState<Summary | null>(null);
   const [error, setError] = useState("");
   const load = useCallback((t: string) => {
-    api<Summary>("/admin/summary", { headers: { "X-Admin-Token": t } })
+    api<Summary>("/admin/summary", { headers: { "X-Admin-Password": t } })
       .then((d) => { setData(d); setError(""); sessionStorage.setItem(KEY, t); })
       .catch((e) => { setData(null); setError(e.message); });
   }, []);
@@ -30,13 +30,13 @@ export function AdminView() {
     code == null ? "판단 보류" : typeof code === "number" ? names?.[code]?.name ?? code : names?.find((b) => b.code === code)?.name ?? code;
 
   if (!data) return (
-    <form className="card" style={{ maxWidth: 420 }} onSubmit={(e) => { e.preventDefault(); load(token); }}>
+    <form className="card" style={{ maxWidth: 420 }} onSubmit={(e) => { e.preventDefault(); load(password); }}>
       <h1>관리자</h1>
-      <label className="field">관리자 토큰
-        <input className="input" type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="current-password" />
+      <label className="field">관리자 비밀번호
+        <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
       </label>
       {error && <p className="sm" role="alert">{error}</p>}
-      <div><button className="btn" disabled={!token}>들어가기</button></div>
+      <div><button className="btn" disabled={!password}>들어가기</button></div>
     </form>
   );
 
@@ -47,7 +47,7 @@ export function AdminView() {
           <h1>수정 보고 집계</h1>
           <p className="muted">보호자가 고친 판정을 모아 모델의 약점과 잘못된 입력을 나눠 봐요. 영상은 받지 않아요.</p>
         </div>
-        <button type="button" className="btn ghost sm" onClick={() => load(token)}>새로 고침</button>
+        <button type="button" className="btn ghost sm" onClick={() => load(password)}>새로 고침</button>
       </div>
       <div className="kpis">
         <div className="kpi"><small>수정 보고</small><b>{data.corrections}건</b></div>
