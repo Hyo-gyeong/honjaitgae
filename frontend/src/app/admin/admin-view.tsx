@@ -1,11 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { SimNote } from "@/components/ReportTabs";
 import { api, pct } from "@/lib/api";
 import { useBehaviors } from "@/lib/useBehaviors";
 
 type Row = { video_id: string; idx: number; user: string; predicted: number | null; prob: number | null; corrected: number | null; created_at: string };
 type Summary = {
+  simulated: boolean;
   corrections: number;
   pairs: { predicted: string; corrected: string; count: number; users: number }[];
   model_error: Row[];
@@ -92,6 +94,7 @@ export function AdminView() {
           )}
         </section>
       </div>
+      <SimNote show={data.simulated} />
     </>
   );
 }
