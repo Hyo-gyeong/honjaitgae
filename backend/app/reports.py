@@ -1,7 +1,7 @@
 """하루·주간·월간 요약과 기간 비교, 평균·날짜 비교·특이점, 관리자 수정 집계."""
 import json
 from collections import Counter, defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from src.data.dataset import CLASSES
 
@@ -74,9 +74,14 @@ def compare(user, kind, end: date):
     return out
 
 
+KST = timezone(timedelta(hours=9))
+
+
 def admin_summary():
     """모델 오류 후보와 사용자 입력 오류 후보를 나눠 집계한다."""
     rows = db.corrections()
+    for r in rows:  # 보고 시각을 한국 시간으로 맞춰 날짜 표시와 최근순 정렬이 어긋나지 않게 한다
+        r["created_at"] = datetime.fromisoformat(r["created_at"]).astimezone(KST).isoformat(timespec="seconds")
     last = {}
     by_window = defaultdict(list)
     for r in rows:
@@ -93,17 +98,56 @@ def admin_summary():
     per_video = Counter(v for v, _ in last)
     with db.conn() as c:
         sim = {r[0] for r in c.execute("SELECT id FROM videos WHERE filename LIKE ?", (config.SIM_PREFIX + "%",))}
+    newest = lambda x: (x["created_at"], x["id"])  # noqa: E731
+    model_error = sorted((r for r in last.values() if r["prob"] is not None and r["prob"] >= config.HIGH_PROB
+                          and r["corrected"] is not None and r["corrected"] != r["predicted"]), key=newest, reverse=True)
+    flip = sorted(({"id": last[k]["id"], "user": last[k]["user"], "video_id": k[0], "idx": k[1],
+                    "filename": last[k]["filename"], "start": last[k]["start"], "end": last[k]["end"],
+                    "history": h, "created_at": last[k]["created_at"]}
+                   for k, h in by_window.items() if len(set(h)) > 1), key=newest, reverse=True)
+    dense = []
+    for v, n in per_video.items():
+        if total.get(v) and n / total[v] >= 0.5:
+            r = max((x for k, x in last.items() if k[0] == v), key=newest)
+            dense.append({"id": r["id"], "user": r["user"], "video_id": v, "filename": r["filename"],
+                          "recorded_on": r["recorded_on"], "corrected": n, "windows": total[v],
+                          "ratio": n / total[v], "created_at": r["created_at"]})
+    dense.sort(key=newest, reverse=True)
+
+    # 보호자별 지표: 보고 기간, 보고 수, 고친 구간 수, 번복 구간 수와 비율, 수정이 몰린 영상 수
+    users = {}
+    for r in rows:
+        u = users.setdefault(r["user"], {"user": r["user"], "reports": 0, "windows": set(), "flips": 0, "dense": 0,
+                                         "first": r["created_at"], "last": r["created_at"]})
+        u["reports"] += 1
+        u["windows"].add((r["video_id"], r["idx"]))
+        u["first"], u["last"] = min(u["first"], r["created_at"]), max(u["last"], r["created_at"])
+    for f in flip:
+        users[f["user"]]["flips"] += 1
+    for d in dense:
+        users[d["user"]]["dense"] += 1
+    by_user = []
+    for u in users.values():
+        if u["flips"] or u["dense"]:
+            n = len(u.pop("windows"))
+            by_user.append({**u, "windows": n, "flip_rate": u["flips"] / n})
+    by_user.sort(key=lambda u: (-(u["flips"] + u["dense"]), -u["flip_rate"]))
     return {
         "corrections": len(rows),
         "simulated": any(r["video_id"] in sim for r in rows),
         "pairs": sorted([{"predicted": CLASSES[a], "corrected": CLASSES[b], "count": v["count"], "users": len(v["users"])}
                          for (a, b), v in pairs.items()], key=lambda x: -x["count"]),
-        "model_error": [r for r in last.values() if r["prob"] is not None and r["prob"] >= config.HIGH_PROB
-                        and r["corrected"] is not None and r["corrected"] != r["predicted"]],
+        "model_error": model_error,
         "user_error": {
-            "flip": [{"video_id": v, "idx": i, "history": h} for (v, i), h in by_window.items() if len(set(h)) > 1],
-            "dense_videos": [{"video_id": v, "corrected": n, "windows": total.get(v, 0)} for v, n in per_video.items()
-                             if total.get(v) and n / total[v] >= 0.5],
+            "summary": {
+                "reporters": len(users), "flagged_users": len(by_user),
+                "flip_users": len({f["user"] for f in flip}), "dense_users": len({d["user"] for d in dense}),
+                "first": min((r["created_at"] for r in rows), default=None),
+                "last": max((r["created_at"] for r in rows), default=None),
+            },
+            "by_user": by_user,
+            "flip": flip,
+            "dense_videos": dense,
         },
     }
 
