@@ -61,7 +61,7 @@ export function VideoView() {
         <div className="kpi"><small>분석한 시간</small><b>{minutes(s.analyzed_sec)}</b></div>
         <div className="kpi"><small>쉬는 자세 비율</small><b>{pct(s.rest_ratio)}</b></div>
         <div className="kpi"><small>판단 보류</small><b>{minutes(s.hold_sec)}</b></div>
-        <div className="kpi"><small>이탈·화면 밖</small><b>{minutes(s.away_sec + s.missing_sec)}</b></div>
+        <div className="kpi"><small>판정 불가·이탈</small><b>{minutes(s.away_sec + s.missing_sec)}</b></div>
       </div>
 
       <section className="card">
@@ -82,7 +82,7 @@ export function VideoView() {
         <div className="legend">
           {focus == null ? <>
             <span><i className="k-rest" />쉬는 자세</span><span><i className="k-active" />움직임</span>
-            <span><i className="k-hold" />판단 보류</span><span><i className="k-away" />이탈·화면 밖</span>
+            <span><i className="k-hold" />판단 보류</span><span><i className="k-missing" />판정 불가</span><span><i className="k-away" />이탈</span>
           </> : <span><i className="k-focus" />{names[focus].name}</span>}
         </div>
       </section>
@@ -118,7 +118,7 @@ function Timeline({ windows, focus, sel, onSelect, group, name }: {
     if (l == null) return "k-hold";
     return group(l) === "rest" ? "k-rest" : "k-active";
   };
-  const label = (w: Win) => `${clock(w.start)}–${clock(w.end)} ${w.kind === "away" ? "이탈" : w.kind === "missing" ? "화면 밖" : name(finalLabel(w))}`;
+  const label = (w: Win) => `${clock(w.start)}–${clock(w.end)} ${w.kind === "away" ? "이탈" : w.kind === "missing" ? "판정 불가" : name(finalLabel(w))}`;
   return (
     <div className="tl">
       {windows.map((w) => (
@@ -147,7 +147,7 @@ function WindowPanel({ video, win, name, labels, onSaved }: {
   };
   if (win.kind !== "analyze") return (
     <section className="card"><h3>{clock(win.start)}–{clock(win.end)}</h3>
-      <p className="muted">{win.kind === "away" ? "이탈 구간이라 분석에서 뺐어요." : "반려견이 화면에 보이지 않았어요."}</p></section>
+      <p className="muted">{win.kind === "away" ? "이탈 구간이라 분석에서 뺐어요." : "반려견이 충분히 보이지 않거나 이어진 장면이 짧아서 이 칸은 판정하지 못했어요."}</p></section>
   );
   return (
     <section className="card">
