@@ -103,6 +103,12 @@ table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
 table.t th { text-align: left; color: var(--muted); font-weight: 400; font-size: 13px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
 table.t td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
+/* 표의 숫자 칸은 제목과 같은 가운데 줄에 맞춘다 */
+table.t th.num, table.t td.num { text-align: center; white-space: nowrap; }
+.scroll-x { overflow-x: auto; }
+.pager { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; }
+.card h4 { margin: 14px 0 4px; font-family: var(--font-title); font-weight: 400; font-size: 16px; }
+.kpi b.kpi-text { font-size: 17px; line-height: 1.6; }
 .up { color: var(--danger); } .down { color: var(--mint-ink); }
 
 .breeds { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
